@@ -23,8 +23,10 @@ import DBFarePolicy from "@/app/components/flights/DBFarePolicy";
 import {
     RefundTimeline,
     FareRuleTable,
+    PolicySummaryCard,
     hasRefundTimeline,
     hasFareRuleTable,
+    mergeCombinedEntries,
     type FareRuleEntry,
 } from "@/app/components/flights/FareRuleView";
 import PassengerDetailsForm, {
@@ -432,7 +434,6 @@ function ItineraryCard({
     searchMeta,
     showNearByNotice = false,
     onShowFareRules,
-    fareRuleEntry,
 }: {
     label: string;
     leg: LegSelection;
@@ -440,8 +441,6 @@ function ItineraryCard({
     searchMeta?: SearchMeta;
     showNearByNotice?: boolean;
     onShowFareRules: () => void;
-    /** Fare rule for this leg; the refund timeline is only shown on the page when the response has it. */
-    fareRuleEntry?: FareRuleEntry | null;
 }) {
     const { journey, fare } = leg;
     const stopsLabel = journey.Stops === 0 ? "Direct" : `${journey.Stops} stop${journey.Stops > 1 ? "s" : ""}`;
@@ -518,12 +517,6 @@ function ItineraryCard({
                     </div>
                 ))}
             </div>
-
-            {hasRefundTimeline(fareRuleEntry) && (
-                <div className="px-5 py-4 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
-                    <RefundTimeline entry={fareRuleEntry!} onPolicyClick={onShowFareRules} />
-                </div>
-            )}
 
             {journey.TransitVisa && (
                 <div className="px-5 pb-4 -mt-1">
@@ -1035,9 +1028,10 @@ async function fetchPricing() {
             [legIndex]: { loading: true, error: null, data: prev[legIndex]?.data ?? null },
         }));
 
-
-        const idx = leg.fare.Index || (isCombinedRoundtrip ? index[0] : index[legIndex]);
-        if (!idx) {
+        // Index and BookingID come from the pricing response only (never from the search page props).
+        // Combined international (RS): one call with the RS index. Otherwise one call per flight.
+        const idx = isCombinedRoundtrip ? pricedIndex?.[0] : leg.fare.Index;
+        if (!idx || !pricedBookingId) {
             setFareRuleState((prev) => ({
                 ...prev,
                 [legIndex]: { loading: false, error: "Could not determine fare rules for this flight.", data: null },
@@ -1072,13 +1066,21 @@ async function fetchPricing() {
 
         // New FareRule[] format
         if (res.rules.some((entry: any) => entry.newFormat)) {
-            const route = `${leg.journey.From}-${leg.journey.To}`.toUpperCase();
-            const matching = res.rules.filter(
-                (entry: any) => (entry.originDestination || "").toUpperCase() === route
-            );
+            let entries: FareRuleEntry[];
+            if (isCombinedRoundtrip) {
+                // one fare for the whole trip -> single entry labelled DEL-DXB-DEL
+                entries = mergeCombinedEntries(res.rules as FareRuleEntry[], legs.map(legRoute));
+            } else {
+                // each leg only shows its own route; never fall back to the other leg's entry
+                const route = legRoute(leg).toUpperCase();
+                const all = res.rules as FareRuleEntry[];
+                const matching = all.filter((e) => (e.originDestination || "").toUpperCase() === route);
+                const picked = matching.length > 0 ? matching : [all[legIndex] ?? all[0]];
+                entries = picked.map((e) => ({ ...e, originDestination: legRoute(leg) }));
+            }
             setFareRuleState((prev) => ({
                 ...prev,
-                [legIndex]: { loading: false, error: null, data: matching.length > 0 ? matching : res.rules },
+                [legIndex]: { loading: false, error: null, data: entries },
             }));
             return;
         }
@@ -1092,9 +1094,9 @@ async function fetchPricing() {
             return;
         }
 
-        const legRoute = `${leg.journey.From}-${leg.journey.To}`.toUpperCase();
+        const route = legRoute(leg).toUpperCase();
         const matchingEntries = res.rules.filter(
-            (entry: any) => (entry.originDestination || "").toUpperCase() === legRoute
+            (entry: any) => (entry.originDestination || "").toUpperCase() === route
         );
         const entriesToUse = matchingEntries.length > 0 ? matchingEntries : res.rules;
 
@@ -1121,7 +1123,7 @@ async function fetchPricing() {
                 error: null,
                 data: [
                     {
-                        originDestination: entriesToUse[0]?.originDestination || legRoute,
+                        originDestination: entriesToUse[0]?.originDestination || legRoute(leg),
                         sections: mergedSections,
                         additionalCharge: mergedAdditionalCharge,
                     },
@@ -1130,14 +1132,20 @@ async function fetchPricing() {
         }));
     }
 
+    // Combined (RS) has a single fare rule slot; split / domestic roundtrip has one per flight.
+    function ruleSlot(legIndex: number) {
+        return isCombinedRoundtrip ? 0 : legIndex;
+    }
+
     function handleShowFareRules(legIndex: number) {
+        const slot = ruleSlot(legIndex);
         setFareRuleSidebarOpen(true);
-        setActiveRuleTabIndex(legIndex);
-        const leg = legs[legIndex];
-        const cached = fareRuleState[legIndex];
-     
+        setActiveRuleTabIndex(slot);
+        const leg = legs[slot];
+        const cached = fareRuleState[slot];
+
         if (leg && (!cached || cached.error)) {
-            fetchFareRuleForLeg(legIndex, leg);
+            fetchFareRuleForLeg(slot, leg);
         }
     }
 
@@ -1179,12 +1187,18 @@ async function fetchPricing() {
     const legs = [displayOnward, isRoundtrip ? displayReturn : null].filter(Boolean) as LegSelection[];
 
     const isCombinedRoundtrip = searchType === "RS";
+    // Combined (RS) fares need a single fare rule call; every other case needs one per flight.
+    const ruleLegs = isCombinedRoundtrip ? legs.slice(0, 1) : legs;
+    const legRoute = (l: LegSelection) => `${l.journey.From}-${l.journey.To}`;
+    const policyEntries = ruleLegs
+        .map((_, i) => fareRuleState[i]?.data?.[0])
+        .filter((e): e is FareRuleEntry => !!e && !!(e as any).newFormat);
 
     // The refund timeline is shown on the page, so load fare rules for every leg as soon as the
     // priced Index (from the pricing response) is available. Re-runs after a re-price clears the cache.
     useEffect(() => {
         if (!isPriced || pricingLoading || !tokenId) return;
-        legs.forEach((leg, i) => {
+        ruleLegs.forEach((leg, i) => {
             if (!fareRuleState[i]) fetchFareRuleForLeg(i, leg);
         });
     }, [isPriced, pricingLoading, fareRuleState]);
@@ -1308,7 +1322,6 @@ function handleContinueToPayment() {
                             searchMeta={searchMeta}
                             showNearByNotice
                             onShowFareRules={() => handleShowFareRules(0)}
-                            fareRuleEntry={fareRuleState[0]?.data?.[0] ?? null}
                         />
                     )}
                     {isRoundtrip && displayReturn && (
@@ -1319,9 +1332,12 @@ function handleContinueToPayment() {
                             searchMeta={searchMeta}
                             showNearByNotice
                             onShowFareRules={() => handleShowFareRules(1)}
-                            fareRuleEntry={fareRuleState[1]?.data?.[0] ?? null}
                         />
                     )}
+                    <PolicySummaryCard
+                        entries={policyEntries}
+                        onViewPolicy={() => handleShowFareRules(0)}
+                    />
                 {showTravellerForms && (
     <div className="space-y-5 mt-5">
         <ContactDetailsForm
@@ -1443,7 +1459,7 @@ function handleContinueToPayment() {
             <FareRuleSidebar
                 open={fareRuleSidebarOpen}
                 onClose={() => setFareRuleSidebarOpen(false)}
-                legs={legs}
+                legs={ruleLegs}
                 activeIndex={activeRuleTabIndex}
                 onTabChange={handleFareRuleTabChange}
                 ruleLoading={fareRuleState[activeRuleTabIndex]?.loading ?? false}

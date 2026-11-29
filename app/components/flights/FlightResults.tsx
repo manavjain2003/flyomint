@@ -324,10 +324,13 @@ useEffect(() => {
     let ignore = false;
     async function run() {
         if (ignore) return;
-        await runSearch(selectedDate);
-        if (!ignore && tripType === "roundtrip") {
-            await runCombinedSearch(selectedDate);
+        // Split and combined searches are independent, so start them together instead of one after
+        // the other. Each has its own request sequence guard against stale responses.
+        const searches: Promise<void>[] = [runSearch(selectedDate)];
+        if (tripType === "roundtrip") {
+            searches.push(runCombinedSearch(selectedDate));
         }
+        await Promise.all(searches);
     }
     run();
     return () => { ignore = true; };
@@ -488,14 +491,18 @@ const onwardJourneys = trips[0]?.Journey ?? [];
     const splitHasResults = onwardJourneys.length > 0 || returnJourneys.length > 0;
     const combinedHasResults = combinedPairs.length > 0;
     const bothViewsLoaded = tripType === "roundtrip" && !loading && !combinedLoading;
-    const showViewTabs = bothViewsLoaded && splitHasResults && combinedHasResults;
+    // Show the Combined / Split tabs from the start of a roundtrip search. A view only drops out once
+    // its own search has finished with nothing to show.
+    const splitViewAvailable = loading || splitHasResults;
+    const combinedViewAvailable = combinedLoading || combinedHasResults;
+    const showViewTabs = tripType === "roundtrip" && splitViewAvailable && combinedViewAvailable;
 
     const effectiveView: "combined" | "split" =
         tripType !== "roundtrip"
             ? "split"
             : showViewTabs
                 ? viewMode
-                : bothViewsLoaded && combinedHasResults && !splitHasResults
+                : !loading && combinedHasResults && !splitHasResults
                     ? "combined"
                     : "split";
 
@@ -810,6 +817,7 @@ const promoStrip = (
                             }`}
                         >
                             Combined View
+                            {combinedLoading && <span className="ml-2 inline-block w-1.5 h-1.5 rounded-full bg-current animate-pulse" />}
                         </button>
                         <button
                             type="button"
@@ -821,6 +829,7 @@ const promoStrip = (
                             }`}
                         >
                             Split View
+                            {loading && <span className="ml-2 inline-block w-1.5 h-1.5 rounded-full bg-current animate-pulse" />}
                         </button>
                     </div>
                 );

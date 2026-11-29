@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { pollBookingConfirmation, getAirlineBookingRetrieve, getETicketCopy, getAirlineInvoice } from "@/app/lib/flightsapi";
 import { HiOutlineCreditCard, HiOutlinePaperAirplane, HiOutlinePhone, HiOutlineEnvelope } from "react-icons/hi2";
 import AirlineLogo from "@/app/components/flights/AirlineLogo";
+import BookingFareRules from "@/app/components/booking/BookingFareRules";
 
 type SSR = {
   SID: number;
@@ -1508,22 +1509,7 @@ function ModifyBookingPanel({
             </>
           )}
 
-          {panel === "fareRules" && (
-            <div className="space-y-3">
-              {booking.Journey.map((journey, jIdx) => (
-                <div key={jIdx} className="rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3">
-                  <p className="text-sm font-bold text-gray-900 dark:text-gray-100 mb-1">
-                    {journey.FromCity} → {journey.ToCity}
-                  </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Detailed cancellation and rescheduling charges for this fare are set by{" "}
-                    {journey.Segments?.[0]?.AirlineName || "the airline"} and may vary based on how close to the travel date the request is made. Contact support for the exact fare rule breakdown for PNR{" "}
-                    <span className="font-mono">{journey.AirlinePNR}</span>.
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
+          {panel === "fareRules" && <BookingFareRules booking={booking} />}
         </div>
 
         {(panel === "cancel" || panel === "reschedule") && (

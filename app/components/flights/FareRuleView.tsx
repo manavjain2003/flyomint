@@ -145,17 +145,52 @@ export function hasFareRuleTable(entry?: FareRuleEntry | null) {
     );
 }
 
+/** ["DEL-DXB", "DXB-DEL"] -> "DEL-DXB-DEL" (shared points are written once). */
+export function chainRoutes(routes: string[]) {
+    const parts: string[] = [];
+    for (const r of routes) {
+        const p = (r || "").split("-").map((x) => x.trim()).filter(Boolean);
+        if (p.length === 0) continue;
+        if (parts.length > 0 && parts[parts.length - 1].toUpperCase() === p[0].toUpperCase()) {
+            parts.push(...p.slice(1));
+        } else {
+            parts.push(...p);
+        }
+    }
+    return parts.join("-");
+}
+
+/**
+ * Combined (RS) fares are a single fare for the whole trip, so the response entries are merged into one
+ * entry labelled with the full route (DEL-DXB-DEL). `routes` are the journey routes in order
+ * (e.g. ["DEL-DXB", "DXB-DEL"]); when omitted the entries' own labels are used.
+ */
+export function mergeCombinedEntries(entries: FareRuleEntry[], routes?: string[]): FareRuleEntry[] {
+    if (entries.length === 0) return entries;
+    const label = chainRoutes(routes && routes.length > 0 ? routes : entries.map((e) => e.originDestination || ""));
+    const base = entries.find((e) => hasRefundTimeline(e)) ?? entries.find((e) => hasFareRuleTable(e)) ?? entries[0];
+    return [
+        {
+            ...base,
+            originDestination: label || base.originDestination,
+            timeline: entries.find((e) => hasRefundTimeline(e))?.timeline ?? null,
+            textRule: entries.find((e) => hasFareRuleTable(e))?.textRule ?? null,
+            terms: entries.find((e) => (e.terms?.length ?? 0) > 0)?.terms ?? [],
+        },
+    ];
+}
+
 /* ------------------------------------------------------------------ */
 /* RED: Refund on Cancellation timeline                                */
 /* ------------------------------------------------------------------ */
 
 export function RefundTimeline({
     entry,
-    onPolicyClick,
+    embedded = false,
 }: {
     entry: FareRuleEntry;
-    /** When provided, shows the "Cancellation & Rescheduling Policy >" link (Review page). */
-    onPolicyClick?: () => void;
+    /** Embedded inside another card (Review page policy container): no own border or title. */
+    embedded?: boolean;
 }) {
     if (!hasRefundTimeline(entry)) return null;
 
@@ -165,26 +200,22 @@ export function RefundTimeline({
     const boundaries = [windows[0].start, ...windows.map((w) => w.end)];
 
     return (
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-4">
-            <div className="flex items-start justify-between gap-3 mb-3">
-                <h4 className="text-[16px] font-bold text-gray-900 dark:text-gray-100 leading-[1.4]">
+        <div
+            className={
+                embedded
+                    ? ""
+                    : "bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-4"
+            }
+        >
+            {!embedded && (
+                <h4 className="text-[16px] font-bold text-gray-900 dark:text-gray-100 mb-3 leading-[1.4]">
                     Refund on Cancellation
                 </h4>
-                {onPolicyClick && (
-                    <button
-                        type="button"
-                        onClick={onPolicyClick}
-                        className="inline-flex items-center gap-0.5 text-[13px] font-semibold text-[#FF7626] hover:underline whitespace-nowrap leading-[1.4]"
-                    >
-                        Cancellation &amp; Rescheduling Policy
-                        <HiOutlineChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                )}
-            </div>
+            )}
 
             {entry.originDestination && (
                 <p className="text-[13px] font-semibold text-gray-700 dark:text-gray-300 mb-3 leading-[1.4]">
-                    {entry.originDestination.replace("-", " - ")}
+                    {entry.originDestination.replace(/-/g, " - ")}
                 </p>
             )}
 
@@ -287,7 +318,25 @@ function AmountCell({ row, currency }: { row: TextRuleRow; currency: string }) {
     );
 }
 
-export function FareRuleTable({ entry }: { entry: FareRuleEntry }) {
+export function TermsAndConditions({ terms }: { terms: string[] }) {
+    if (!terms || terms.length === 0) return null;
+    return (
+        <div className="px-1">
+            <h4 className="text-[14px] font-bold text-gray-900 dark:text-gray-100 mb-2 leading-[1.4]">
+                Terms &amp; Conditions
+            </h4>
+            <ol className="space-y-1.5 list-decimal list-outside pl-5">
+                {terms.map((t, i) => (
+                    <li key={i} className="text-[12px] text-gray-500 dark:text-gray-400 leading-[1.5]">
+                        {t}
+                    </li>
+                ))}
+            </ol>
+        </div>
+    );
+}
+
+export function FareRuleTable({ entry, showTerms = true }: { entry: FareRuleEntry; showTerms?: boolean }) {
     const textRule = entry.textRule;
     const hasCancel = (textRule?.cancel.rows.length ?? 0) > 0;
     const hasChange = (textRule?.change.rows.length ?? 0) > 0;
@@ -389,21 +438,7 @@ export function FareRuleTable({ entry }: { entry: FareRuleEntry }) {
                 {FARE_RULE_DISCLAIMER}
             </p>
 
-            {/* Terms & Conditions from the response */}
-            {terms.length > 0 && (
-                <div className="px-1">
-                    <h4 className="text-[14px] font-bold text-gray-900 dark:text-gray-100 mb-2 leading-[1.4]">
-                        Terms &amp; Conditions
-                    </h4>
-                    <ol className="space-y-1.5 list-decimal list-outside pl-5">
-                        {terms.map((t, i) => (
-                            <li key={i} className="text-[12px] text-gray-500 dark:text-gray-400 leading-[1.5]">
-                                {t}
-                            </li>
-                        ))}
-                    </ol>
-                </div>
-            )}
+            {showTerms && <TermsAndConditions terms={terms} />}
         </div>
     );
 }
@@ -412,8 +447,60 @@ export function FareRuleTable({ entry }: { entry: FareRuleEntry }) {
 /* SRP: show the red timeline if present, otherwise the yellow table   */
 /* ------------------------------------------------------------------ */
 
-export function FareRuleSrp({ entry }: { entry: FareRuleEntry }) {
-    if (hasRefundTimeline(entry)) return <RefundTimeline entry={entry} />;
-    if (hasFareRuleTable(entry)) return <FareRuleTable entry={entry} />;
+/**
+ * Search page / booking page logic: red timeline first, yellow table as fallback.
+ * Search page passes showTerms={false}; booking page passes showTerms (T&C always shown).
+ */
+export function FareRuleSrp({ entry, showTerms = false }: { entry: FareRuleEntry; showTerms?: boolean }) {
+    if (hasRefundTimeline(entry)) {
+        return (
+            <div className="space-y-4">
+                <RefundTimeline entry={entry} />
+                {showTerms && <TermsAndConditions terms={entry.terms ?? []} />}
+            </div>
+        );
+    }
+    if (hasFareRuleTable(entry)) return <FareRuleTable entry={entry} showTerms={showTerms} />;
     return null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Review page: "Cancellation & Date Change Policy" container          */
+/* ------------------------------------------------------------------ */
+
+export function PolicySummaryCard({
+    entries,
+    onViewPolicy,
+}: {
+    entries: FareRuleEntry[];
+    onViewPolicy: () => void;
+}) {
+    const withTimeline = entries.filter((e) => hasRefundTimeline(e));
+    if (withTimeline.length === 0) return null;
+
+    return (
+        <div className="bg-[#f5f8fb] dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 px-5 py-4 mb-5">
+            <div className="flex items-center justify-between gap-3 mb-4">
+                <h3 className="text-[16px] font-bold text-gray-900 dark:text-gray-100 leading-[1.4]">
+                    Cancellation &amp; Date Change Policy
+                </h3>
+                <button
+                    type="button"
+                    onClick={onViewPolicy}
+                    className="inline-flex items-center gap-0.5 text-[14px] font-semibold text-[#1c8fc7] hover:underline whitespace-nowrap leading-[1.4]"
+                >
+                    View Policy
+                    <HiOutlineChevronRight className="w-3.5 h-3.5" />
+                </button>
+            </div>
+
+            <div className="divide-y divide-gray-200 dark:divide-gray-700">
+                {withTimeline.map((entry, i) => (
+                    <div key={i} className={i === 0 ? "pb-4" : "pt-4"}>
+                        <RefundTimeline entry={entry} embedded />
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
 }
