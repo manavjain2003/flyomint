@@ -887,6 +887,22 @@ export default function ReviewBooking({
             fetchContactProfile();
         }
     }, [isLoggedIn]);
+// Combined (RS) pricing is called once per leg, but a response can list the onward journey first (or both
+// journeys). Always pick the journey that belongs to this leg, otherwise the return card repeats the onward flight.
+function pickJourneyForLeg(journeys: Journey[], legPos: number, requestedIndex: string): Journey | undefined {
+    if (journeys.length <= 1) return journeys[0];
+
+    const wantFrom = (legPos === 0 ? from : to)?.toUpperCase();
+    const wantTo = (legPos === 0 ? to : from)?.toUpperCase();
+
+    return (
+        journeys.find((j) => j.From?.toUpperCase() === wantFrom && j.To?.toUpperCase() === wantTo) ??
+        journeys.find((j) => j.FareInfo?.some((f) => f.Index === requestedIndex)) ??
+        journeys[legPos] ??
+        journeys[0]
+    );
+}
+
 async function fetchPricing() {
     setPricingLoading(true);
     setPricingError(null);
@@ -912,8 +928,9 @@ async function fetchPricing() {
                 return;
             }
 
-            const journey = (res.pricing.journeys as Journey[])[0];
-            const fare = journey?.FareInfo?.[0];
+            const journey = pickJourneyForLeg(res.pricing.journeys as Journey[], legResults.length, legIndex);
+            const fare =
+                journey?.FareInfo?.find((f) => f.Index === legIndex) ?? journey?.FareInfo?.[0];
 
             if (!journey || !fare) {
                 setPricingLoading(false);
