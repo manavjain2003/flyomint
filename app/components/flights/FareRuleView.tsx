@@ -471,15 +471,18 @@ export function FareRuleSrp({ entry, showTerms = false }: { entry: FareRuleEntry
 export function PolicySummaryCard({
     entries,
     onViewPolicy,
+    className = "mb-5",
 }: {
     entries: FareRuleEntry[];
     onViewPolicy: () => void;
+    /** Outer spacing; defaults to the review page's bottom margin. */
+    className?: string;
 }) {
     const withTimeline = entries.filter((e) => hasRefundTimeline(e));
     if (withTimeline.length === 0) return null;
 
     return (
-        <div className="bg-[#f5f8fb] dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 px-5 py-4 mb-5">
+        <div className={`bg-[#f5f8fb] dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 px-5 py-4 ${className}`}>
             <div className="flex items-center justify-between gap-3 mb-4">
                 <h3 className="text-[16px] font-bold text-gray-900 dark:text-gray-100 leading-[1.4]">
                     Cancellation &amp; Date Change Policy

@@ -5,7 +5,11 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { getAirlineBookingRetrieve, getETicketCopy, getAirlineInvoice } from "@/app/lib/flightsapi";
 import { HiOutlinePhone, HiOutlineEnvelope } from "react-icons/hi2";
 import AirlineLogo from "@/app/components/flights/AirlineLogo";
-import BookingFareRules from "@/app/components/booking/BookingFareRules";
+import BookingFareRules, {
+  useBookingFareRules,
+  type BookingFareRulesState,
+} from "@/app/components/booking/BookingFareRules";
+import { PolicySummaryCard } from "@/app/components/flights/FareRuleView";
 
 type SSR = {
   SID: number;
@@ -292,6 +296,9 @@ function BookingConfirmationPage() {
   const [booking, setBooking] = useState<ServiceResponse | null>(null);
   const [copied, setCopied] = useState(false);
   const [panel, setPanel] = useState<"cancel" | "reschedule" | "fareRules" | null>(null);
+  const [fareRuleJourney, setFareRuleJourney] = useState<number | null>(null);
+  // Fetched once, shared by the policy container and the fare rules panel.
+  const fareRules = useBookingFareRules(booking);
   const [panelVisible, setPanelVisible] = useState(false);
   const [pendingMessage, setPendingMessage] = useState<string | null>(null);
   const [downloadingTicket, setDownloadingTicket] = useState(false);
@@ -304,7 +311,8 @@ function BookingConfirmationPage() {
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retrieveRef = useRef<(() => Promise<void>) | null>(null);
 
-  function openPanel(type: "cancel" | "reschedule" | "fareRules") {
+  function openPanel(type: "cancel" | "reschedule" | "fareRules", journeyIdx?: number) {
+    setFareRuleJourney(type === "fareRules" && typeof journeyIdx === "number" ? journeyIdx : null);
     if (booking) {
       setSelectedJourneys(new Set(booking.Journey.map((_, i) => i)));
       setSelectedTravelers(new Set(booking.Journey.flatMap((j) => j.Travelers.map((t) => t.PaxID))));
@@ -675,6 +683,16 @@ const totalSSR = booking?.Journey.reduce((sum, j) => sum + (j.FareInfo?.SSRCharg
                         </p>
                       </div>
 
+                      <div className="flex flex-col items-end gap-2 flex-shrink-0">
+
+                      <button
+                          type="button"
+                          onClick={() => openPanel("fareRules", jIdx)}
+                          className="text-[13px] font-semibold text-[#1c8fc7] hover:text-[#177aab] hover:underline whitespace-nowrap"
+                        >
+                          Fare rule details
+                        </button>
+
                       {journeyIsConfirmed ? (
                         <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 flex-shrink-0">
                           Confirmed
@@ -688,6 +706,7 @@ const totalSSR = booking?.Journey.reduce((sum, j) => sum + (j.FareInfo?.SSRCharg
                           {journey.BookingStatus || "Not Started"}
                         </span>
                       )}
+                      </div>
                     </div>
 
                     {journeyIsPending && (journey.Message?.trim() || pendingMessage) && (
@@ -843,6 +862,12 @@ const totalSSR = booking?.Journey.reduce((sum, j) => sum + (j.FareInfo?.SSRCharg
                   </div>
                 );
               })}
+
+              <PolicySummaryCard
+                entries={fareRules.entries}
+                onViewPolicy={() => openPanel("fareRules")}
+                className=""
+              />
 
               {((booking?.ContactInfo && (booking.ContactInfo.Mobile || booking.ContactInfo.Email)) ||
                 booking?.Journey?.[0]?.Segments?.[0]) && (
@@ -1025,6 +1050,8 @@ const totalSSR = booking?.Journey.reduce((sum, j) => sum + (j.FareInfo?.SSRCharg
         selectedTravelers={selectedTravelers}
         onToggleJourney={toggleJourney}
         onToggleTraveler={toggleTraveler}
+        fareRuleJourney={fareRuleJourney}
+        fareRules={fareRules}
       />
     </>
   );
@@ -1132,6 +1159,8 @@ function ModifyBookingPanel({
   selectedTravelers,
   onToggleJourney,
   onToggleTraveler,
+  fareRuleJourney,
+  fareRules,
 }: {
   panel: "cancel" | "reschedule" | "fareRules" | null;
   visible: boolean;
@@ -1141,6 +1170,8 @@ function ModifyBookingPanel({
   selectedTravelers: Set<number>;
   onToggleJourney: (idx: number) => void;
   onToggleTraveler: (paxId: number) => void;
+  fareRuleJourney: number | null;
+  fareRules: BookingFareRulesState;
 }) {
   if (!panel || !booking) return null;
 
@@ -1216,7 +1247,7 @@ function ModifyBookingPanel({
             </>
           )}
 
-          {panel === "fareRules" && <BookingFareRules booking={booking} />}
+          {panel === "fareRules" && <BookingFareRules rules={fareRules} journeyIndex={fareRuleJourney ?? undefined} />}
         </div>
 
         {(panel === "cancel" || panel === "reschedule") && (

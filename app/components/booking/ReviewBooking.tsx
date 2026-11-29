@@ -929,8 +929,15 @@ async function fetchPricing() {
             }
 
             const journey = pickJourneyForLeg(res.pricing.journeys as Journey[], legResults.length, legIndex);
+            const allJourneys = res.pricing.journeys as Journey[];
+            // A combined (RS) fare is one fare for the whole trip and may only be attached to one of the journeys
+            // in the response. Use this leg's own fare if present, otherwise the fare found elsewhere in the
+            // response, otherwise the onward leg's fare.
             const fare =
-                journey?.FareInfo?.find((f) => f.Index === legIndex) ?? journey?.FareInfo?.[0];
+                journey?.FareInfo?.find((f) => f.Index === legIndex) ??
+                journey?.FareInfo?.[0] ??
+                allJourneys.find((j) => j.FareInfo?.length)?.FareInfo?.[0] ??
+                legResults[0]?.fare;
 
             if (!journey || !fare) {
                 setPricingLoading(false);
