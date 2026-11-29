@@ -8,7 +8,7 @@ import { type Journey, type FareInfo, type TravelerCounts, type DetailTab } from
 import { formatPrice, formatOffMessage } from "@/app/components/flights/utils";
 import SegmentRouteCard from "@/app/components/flights/SegmentRouteCard";
 import DBFarePolicy, { type DBPolicy } from "@/app/components/flights/DBFarePolicy";
-import { FareRuleSrp, type FareRuleEntry } from "@/app/components/flights/FareRuleView";
+import { FareRuleSrp, mergeCombinedEntries, type FareRuleEntry } from "@/app/components/flights/FareRuleView";
 import { getAirlineFareRule } from "@/app/lib/flightsapi";
 
 const PTC_LABEL: Record<string, string> = {
@@ -104,107 +104,49 @@ export default function FareDetailsPanel({
     const [ruleData, setRuleData] = useState<RuleEntry[] | null>(null);
     const [ruleFetchedFor, setRuleFetchedFor] = useState<string | null>(null);
     const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
-    const [activeRuleLegIdx, setActiveRuleLegIdx] = useState(0);
-    const [legRuleCache, setLegRuleCache] = useState<Record<number, {
-        loading: boolean;
-        error: string | null;
-        data: RuleEntry[] | null;
-    }>>({});
-    const [legRuleFetchedFor, setLegRuleFetchedFor] = useState<string | null>(null);
-
     const effectiveIndex = legs
         .flatMap((l) => (l.fare.Index ? [l.fare.Index] : []))
         .filter(Boolean);
     const indexKey = effectiveIndex.join(",");
 
 
-    async function fetchAllLegRules() {
-        if (!tokenId) return;
+    // Combined international fares (searchType RS) are one fare for the whole trip: the fare rule API is
+    // called ONCE with the RS index. Split view cards (ON / RT) each call it for their own flight.
+    const isCombinedRS = searchType === "RS";
 
-        const legsToFetch = legs
-            .map((leg, i) => ({ leg, i }))
-            .filter(({ leg }) => !!leg.fare?.Index);
-
-        if (legsToFetch.length === 0) return;
-
-        setLegRuleCache((prev) => {
-            const next = { ...prev };
-            legsToFetch.forEach(({ i }) => {
-                next[i] = { ...(next[i] || { data: null, error: null }), loading: true, error: null };
-            });
-            return next;
-        });
-
-        await Promise.all(
-            legsToFetch.map(async ({ leg, i }) => {
-                const res = await getAirlineFareRule({
-                    tokenId,
-                    index: [leg.fare.Index as string],
-                    searchType,
-                });
-
-                setLegRuleCache((prev) => {
-                    const next = { ...prev };
-                    if (!res.success || !res.rules) {
-                        next[i] = {
-                            loading: false,
-                            error: res.message || "Could not fetch rules.",
-                            data: null,
-                        };
-                        return next;
-                    }
-
-                    const legRoute = `${leg.journey.From}-${leg.journey.To}`.toUpperCase();
-                    const matching = (res.rules as RuleEntry[]).filter(
-                        (entry) => (entry.originDestination || "").toUpperCase() === legRoute
-                    );
-
-                    next[i] = {
-                        loading: false,
-                        error: null,
-                        data: matching.length > 0 ? matching : (res.rules as RuleEntry[]),
-                    };
-                    return next;
-                });
-            })
-        );
-
-        setLegRuleFetchedFor(indexKey);
-    }
-    
     async function fetchRules() {
         if (!tokenId || effectiveIndex.length === 0) return;
         setRuleLoading(true);
         setRuleError(null);
-        const res = await getAirlineFareRule({ tokenId, index: effectiveIndex, searchType });
+        const res = await getAirlineFareRule({
+            tokenId,
+            index: isCombinedRS ? [effectiveIndex[0]] : effectiveIndex,
+            searchType,
+        });
         setRuleLoading(false);
         if (!res.success) {
             setRuleError(res.message || "Could not fetch fare rules.");
             return;
         }
-        setRuleData(res.rules as RuleEntry[]);
+        let rules = res.rules as RuleEntry[];
+        if (isCombinedRS && rules.some((r) => r.newFormat)) {
+            // merge DEL-DXB + DXB-DEL into a single "DEL-DXB-DEL" entry
+            rules = mergeCombinedEntries(
+                rules as FareRuleEntry[],
+                legs.map((l) => `${l.journey.From}-${l.journey.To}`)
+            ) as RuleEntry[];
+        }
+        setRuleData(rules);
         setRuleFetchedFor(indexKey);
     }
 
     function handleTabClick(t: DetailTab) {
         setTab(t);
         if (t !== "RULES" || !tokenId) return;
-        if (multiLeg && searchType === "RS") {
-            if (legRuleFetchedFor !== indexKey && !legRuleCache[activeRuleLegIdx]?.loading) {
-                fetchAllLegRules();
-            }
-        } else if (effectiveIndex.length > 0 && ruleFetchedFor !== indexKey && !ruleLoading) {
+        if (effectiveIndex.length > 0 && ruleFetchedFor !== indexKey && !ruleLoading) {
             fetchRules();
         }
     }
-
-    useEffect(() => {
-        if (tab === "RULES" && multiLeg && searchType === "RS" && tokenId) {
-            if (legRuleFetchedFor !== indexKey && !legRuleCache[activeRuleLegIdx]?.loading) {
-                fetchAllLegRules();
-            }
-        }
-    }, [tab, multiLeg, searchType, tokenId, indexKey]);
 
     function toggleSection(key: string) {
         setCollapsedSections((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -451,33 +393,12 @@ const discountTotal = grossFareTotal - netFareTotal;
             {tab === "RULES" && (
                 <div className="space-y-3">
                     {(() => {
-                        const isRsMulti = multiLeg && searchType === "RS";
-                        const rLoading = isRsMulti ? (legRuleCache[activeRuleLegIdx]?.loading ?? false) : ruleLoading;
-                        const rError = isRsMulti ? (legRuleCache[activeRuleLegIdx]?.error ?? null) : ruleError;
-                        const rData = isRsMulti ? (legRuleCache[activeRuleLegIdx]?.data ?? null) : ruleData;
+                        const rLoading = ruleLoading;
+                        const rError = ruleError;
+                        const rData = ruleData;
 
                         return (
                             <>
-                                
-                                {isRsMulti && (
-                                    <div className="flex gap-1 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 rounded-t-xl px-4 pt-2">
-                                        {legs.map((leg, i) => (
-                                            <button
-                                                key={i}
-                                                type="button"
-                                                onClick={() => setActiveRuleLegIdx(i)}
-                                                className={`px-4 py-2.5 text-[14px] font-semibold border-b-2 -mb-px transition-colors whitespace-nowrap leading-[1.4] ${
-                                                    i === activeRuleLegIdx
-                                                        ? "border-[#1c8fc7] text-[#1c8fc7]"
-                                                        : "border-transparent text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300"
-                                                }`}
-                                            >
-                                                {leg.journey.From} - {leg.journey.To}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-
                                 {rLoading && (
                                     <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-4 space-y-3">
                                         <div className="flex items-center gap-2 text-sm text-gray-400 dark:text-gray-500">
@@ -497,7 +418,7 @@ const discountTotal = grossFareTotal - netFareTotal;
                                         <p className="text-sm text-red-600 dark:text-red-400">{rError}</p>
                                         <button
                                             type="button"
-                                            onClick={() => (isRsMulti ? fetchAllLegRules() : fetchRules())}
+                                            onClick={() => fetchRules()}
                                             className="inline-flex items-center gap-1.5 text-sm font-semibold text-red-600 dark:text-red-400 shrink-0 hover:text-red-700 dark:hover:text-red-300"
                                         >
                                             <HiOutlineArrowPath className="w-4 h-4" /> Retry
