@@ -4,7 +4,7 @@ import { Suspense, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { HiMenu, HiX, HiSupport, HiSun, HiMoon, HiOutlineUserGroup } from "react-icons/hi";
+import { HiMenu, HiX, HiSupport, HiSun, HiMoon, HiOutlineUserGroup, HiOutlinePhone, HiOutlineMail } from "react-icons/hi";
 import { HiOutlineUserCircle, HiOutlineUser, HiOutlineArrowRightOnRectangle, HiChevronDown } from "react-icons/hi2";
 import { MdFlight } from "react-icons/md";
 import { FiClipboard } from "react-icons/fi";
@@ -279,12 +279,14 @@ export default function Navbar({ logoUrl, logoAlt, phone, email, sticky = true, 
                         {isPaymentStep && <SessionTimer seconds={sessionSeconds} />}
 
                         {!isPaymentStep && phone && (
-                            <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="hidden xl:inline text-sm font-semibold text-gray-700 dark:text-gray-300 hover:text-[#FF7626] whitespace-nowrap">
+                            <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="hidden xl:inline-flex items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:text-[#FF7626] whitespace-nowrap">
+                                <HiOutlinePhone className="w-4 h-4 shrink-0" aria-hidden="true" />
                                 {phone}
                             </a>
                         )}
                         {!isPaymentStep && email && (
-                            <a href={`mailto:${email}`} className="hidden 2xl:inline text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-[#FF7626] whitespace-nowrap">
+                            <a href={`mailto:${email}`} className="hidden 2xl:inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-[#FF7626] whitespace-nowrap">
+                                <HiOutlineMail className="w-4 h-4 shrink-0" aria-hidden="true" />
                                 {email}
                             </a>
                         )}
