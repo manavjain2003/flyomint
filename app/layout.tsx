@@ -67,7 +67,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             logoAlt={site?.theme?.siteName}
             phone={site?.header?.phone}
             email={site?.header?.email}
-            menuLinks={(site?.menus?.main ?? []).filter((m) => m.isActive !== false)}
             sticky={site?.header?.stickyHeader !== false}
             showAuthButtons={site?.header?.showAuthButtons !== false}
           />
