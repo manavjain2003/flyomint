@@ -96,9 +96,13 @@ type NavbarProps = {
     phone?: string;
     sticky?: boolean;
     showAuthButtons?: boolean;
+    /** Header > "Customer care email" in the CMS. */
+    email?: string;
+    /** Menus > "main" in the CMS. Added after the built-in app links. */
+    menuLinks?: { label: string; url: string; target?: "_self" | "_blank" }[];
 };
 
-export default function Navbar({ logoUrl, logoAlt, phone, sticky = true, showAuthButtons = true }: NavbarProps) {
+export default function Navbar({ logoUrl, logoAlt, phone, email, menuLinks = [], sticky = true, showAuthButtons = true }: NavbarProps) {
     const [scrolled, setScrolled] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [loginOpen, setLoginOpen] = useState(false);
@@ -113,7 +117,11 @@ export default function Navbar({ logoUrl, logoAlt, phone, sticky = true, showAut
     const router = useRouter();
     const { theme, toggleTheme } = useTheme();
 
-    const visibleNavLinks = NAV_LINKS.filter((link) => !link.authOnly || loggedIn);
+    const builtIn = NAV_LINKS.filter((link) => !link.authOnly || loggedIn);
+    const cmsLinks = menuLinks
+        .filter((m) => m.url && !builtIn.some((b) => b.href === m.url))
+        .map((m) => ({ href: m.url, label: m.label, icon: null as null | typeof MdFlight, external: /^https?:\/\//i.test(m.url), target: m.target }));
+    const visibleNavLinks = [...builtIn.map((b) => ({ ...b, external: false, target: undefined as "_self" | "_blank" | undefined })), ...cmsLinks];
 
     useEffect(() => {
         if (isPaymentStep) {
@@ -253,19 +261,21 @@ export default function Navbar({ logoUrl, logoAlt, phone, sticky = true, showAut
           
                     {!isPaymentStep && (
                         <nav className="hidden lg:flex items-center justify-center gap-1 flex-1 min-w-0">
-                            {visibleNavLinks.map(({ href, label, icon: Icon }) => {
+                            {visibleNavLinks.map(({ href, label, icon: Icon, target }) => {
                                 const active = pathname === href;
                                 return (
                                     <Link
                                         key={href}
                                         href={href}
+                                        target={target === "_blank" ? "_blank" : undefined}
+                                        rel={target === "_blank" ? "noopener noreferrer" : undefined}
                                         className={`inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-sm font-medium transition-colors ${
                                             active
                                                 ? "text-[#FF7626]"
                                                 : "text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100"
                                         }`}
                                     >
-                                        <Icon className="w-4 h-4" />
+                                        {Icon && <Icon className="w-4 h-4" />}
                                         {label}
                                     </Link>
                                 );
@@ -279,6 +289,11 @@ export default function Navbar({ logoUrl, logoAlt, phone, sticky = true, showAut
                         {!isPaymentStep && phone && (
                             <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="hidden xl:inline text-sm font-semibold text-gray-700 dark:text-gray-300 hover:text-[#FF7626] whitespace-nowrap">
                                 {phone}
+                            </a>
+                        )}
+                        {!isPaymentStep && email && (
+                            <a href={`mailto:${email}`} className="hidden 2xl:inline text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-[#FF7626] whitespace-nowrap">
+                                {email}
                             </a>
                         )}
 
@@ -475,7 +490,7 @@ export default function Navbar({ logoUrl, logoAlt, phone, sticky = true, showAut
                                     href={href}
                                     className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
                                 >
-                                    <Icon className="w-4 h-4 text-gray-400 dark:text-gray-500" />
+                                    {Icon && <Icon className="w-4 h-4 text-gray-400 dark:text-gray-500" />}
                                     {label}
                                 </Link>
                             ))}
