@@ -244,17 +244,19 @@ export default function Navbar({ logoUrl, logoAlt, phone, email, sticky = true, 
                 }`}
             >
                 <div className="max-w-8xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-6">
-                    <Link href="/" className="flex items-center gap-2 shrink-0 bg-white rounded-full" aria-label="Flyomint home">
-                        {logoUrl ? (
-                            <img src={logoUrl} alt={logoAlt || "Flyomint"} className="h-9 w-auto" />
-                        ) : (
-                            <Image src="/assets/logo.jpg" alt="Flyomint" width={180} height={52} className="h-9 w-auto" priority />
-                        )}
-                    </Link>
+                    <div className="flex flex-1 items-center">
+                        <Link href="/" className="flex items-center gap-2 shrink-0 bg-white rounded-full" aria-label="Flyomint home">
+                            {logoUrl ? (
+                                <img src={logoUrl} alt={logoAlt || "Flyomint"} className="h-9 w-auto" />
+                            ) : (
+                                <Image src="/assets/logo.jpg" alt="Flyomint" width={180} height={52} className="h-9 w-auto" priority />
+                            )}
+                        </Link>
+                    </div>
 
           
                     {!isPaymentStep && (
-                        <nav className="hidden lg:flex items-center justify-center gap-1 flex-1 min-w-0">
+                        <nav className="hidden lg:flex items-center justify-center gap-1 shrink-0">
                             {visibleNavLinks.map(({ href, label, icon: Icon }) => {
                                 const active = pathname === href;
                                 return (
@@ -275,20 +277,24 @@ export default function Navbar({ logoUrl, logoAlt, phone, email, sticky = true, 
                         </nav>
                     )}
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-1 items-center justify-end gap-3">
                         {isPaymentStep && <SessionTimer seconds={sessionSeconds} />}
 
-                        {!isPaymentStep && phone && (
-                            <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="hidden xl:inline-flex items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:text-[#FF7626] whitespace-nowrap">
-                                <HiOutlinePhone className="w-4 h-4 shrink-0" aria-hidden="true" />
-                                {phone}
-                            </a>
-                        )}
-                        {!isPaymentStep && email && (
-                            <a href={`mailto:${email}`} className="hidden 2xl:inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-[#FF7626] whitespace-nowrap">
-                                <HiOutlineMail className="w-4 h-4 shrink-0" aria-hidden="true" />
-                                {email}
-                            </a>
+                        {!isPaymentStep && (phone || email) && (
+                            <div className="hidden xl:flex items-center gap-6 mr-3">
+                            {!isPaymentStep && phone && (
+                                <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="hidden xl:inline-flex items-center gap-1.5 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:text-[#FF7626] whitespace-nowrap">
+                                    <HiOutlinePhone className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                    {phone}
+                                </a>
+                            )}
+                            {!isPaymentStep && email && (
+                                <a href={`mailto:${email}`} className="hidden 2xl:inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-[#FF7626] whitespace-nowrap">
+                                    <HiOutlineMail className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                    {email}
+                                </a>
+                            )}
+                            </div>
                         )}
 
                         {!isPaymentStep && (
