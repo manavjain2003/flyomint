@@ -77,8 +77,8 @@ export type TrustGroups = {
 
 export type SiteBundle = {
     header: {
-        logo: CmsImage; phone: string; email: string; showAuthButtons: boolean; showLanguageSelector: boolean;
-        showCurrencySelector: boolean; stickyHeader: boolean; showTopOfferStrip: boolean; topOfferText: string; topOfferLink: string;
+        logo: CmsImage; phone: string; email: string; showAuthButtons: boolean;
+        stickyHeader: boolean; showTopOfferStrip: boolean; topOfferText: string; topOfferLink: string;
     };
     theme: SiteTheme;
     whatsapp: {
