@@ -66,7 +66,7 @@ export type SearchBoxConfig = {
     errorMessages: { sameCity: string; missingFrom: string; missingTo: string; missingDate: string };
 };
 
-export type TrustItem = { id: string; kind: string; title: string; image?: CmsImage; value?: string; link?: string };
+export type TrustItem = { id: string; kind: string; title: string; image?: CmsImage; value?: string };
 export type TrustGroups = {
     badges: TrustItem[];
     airlinePartners: TrustItem[];

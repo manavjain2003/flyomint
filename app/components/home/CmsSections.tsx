@@ -1,9 +1,9 @@
 import SectionShell from "@/app/components/cms/SectionShell";
 import RouteCards, { SearchCard } from "@/app/components/cms/RouteCards";
 import CmsImage from "@/app/components/cms/CmsImage";
-import { formatFare, isExternal, safeHref } from "@/app/lib/cms/format";
+import { formatDate, formatFare, isExternal, safeHref } from "@/app/lib/cms/format";
 import type {
-    DealCard, MobileAppDoc, RouteCard, SiteTheme, Testimonial, TrustGroups, WhyItem,
+    Blog, DealCard, Destination, MobileAppDoc, RouteCard, SiteTheme, Testimonial, TrustGroups, WhyItem,
 } from "@/app/lib/cms/types";
 
 type Common = { heading?: string; text?: string };
@@ -153,5 +153,54 @@ export function MobileAppSection({ app, heading, text }: Common & { app: MobileA
                 </div>
             </div>
         </section>
+    );
+}
+
+/** Home page "Popular Destinations". Display only: destination detail pages are not part of this site yet, so the cards do not link. */
+export function DestinationsSection({ items, theme, heading, text }: Common & { items: Destination[]; theme: SiteTheme | null }) {
+    if (items.length === 0) return null;
+    return (
+        <SectionShell eyebrow="Destinations" title={heading || "Popular destinations."} text={text}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {items.map((d) => {
+                    const fares = (d.cheapestFares ?? []).map((f) => Number(f.fare)).filter((n) => n > 0);
+                    const from = fares.length ? Math.min(...fares) : null;
+                    return (
+                        <article key={d.id} className="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+                            {d.bannerImage?.url && <CmsImage image={d.bannerImage} fallbackAlt={d.name} className="h-40 w-full object-cover" />}
+                            <div className="p-5">
+                                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{d.kind === "country" ? "Country" : "City"}</p>
+                                <h3 className="mt-1 text-[15px] font-semibold text-gray-900 dark:text-gray-100">{d.heading || d.name}</h3>
+                                {from !== null && <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">Flights from <span className="font-semibold text-[#FF7626]">{formatFare(from, theme)}</span></p>}
+                            </div>
+                        </article>
+                    );
+                })}
+            </div>
+        </SectionShell>
+    );
+}
+
+/** Home page "Blogs / Travel Tips". Display only: blog post pages are not part of this site yet, so the cards do not link. */
+export function BlogsSection({ items, dateFormat, heading, text }: Common & { items: Blog[]; dateFormat?: string }) {
+    if (items.length === 0) return null;
+    return (
+        <SectionShell eyebrow="Travel tips" title={heading || "From our travel blog."} text={text}>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {items.map((b) => (
+                    <article key={b.id} className="overflow-hidden rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 flex flex-col">
+                        {b.image?.url && <CmsImage image={b.image} fallbackAlt={b.title} className="h-44 w-full object-cover" />}
+                        <div className="p-5 flex-1">
+                            {b.category && <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1c8fc7]">{b.category}</p>}
+                            <h3 className="mt-1 text-[15px] font-semibold text-gray-900 dark:text-gray-100">{b.title}</h3>
+                            {b.excerpt && <p className="mt-2 text-sm text-gray-600 dark:text-gray-300 line-clamp-3">{b.excerpt}</p>}
+                            <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                                {[b.author, formatDate(b.publishAt || b.createdAt, dateFormat)].filter(Boolean).join(" · ")}
+                            </p>
+                        </div>
+                    </article>
+                ))}
+            </div>
+        </SectionShell>
     );
 }
