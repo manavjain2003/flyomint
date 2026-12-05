@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { MdFlight } from "react-icons/md";
+import FallbackImage from "@/app/components/cms/FallbackImage";
 import { formatFare } from "@/app/lib/cms/format";
 import type { RouteCard, SiteTheme } from "@/app/lib/cms/types";
 
@@ -43,29 +44,15 @@ const FALLBACK_IMAGE = "/fallback_image.png";
 
 /** Picture on top of a route card: the CMS image, else the fallback image, else the destination code. */
 function RouteImage({ route }: { route: RouteCard }) {
-    const sources = [route.image?.url, FALLBACK_IMAGE].filter((src): src is string => Boolean(src));
-    const [failed, setFailed] = useState<string[]>([]);
-    const src = sources.find((s) => !failed.includes(s));
-    const markFailed = (bad: string) => setFailed((list) => (list.includes(bad) ? list : [...list, bad]));
-
     return (
         <div className="relative h-40 w-full shrink-0 overflow-hidden bg-gradient-to-br from-[#0f2744] via-[#14395f] to-[#1c8fc7]">
-            {src ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                    key={src}
-                    src={src}
-                    alt={(src !== FALLBACK_IMAGE && route.image?.alt) || `${route.to.name} flights`}
-                    loading="lazy"
-                    decoding="async"
-                    onError={() => markFailed(src)}
-                    // An image that broke before the page became interactive never fires onError.
-                    ref={(img) => { if (img?.complete && img.naturalWidth === 0) markFailed(src); }}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-            ) : (
+            <FallbackImage
+                sources={[route.image?.url, FALLBACK_IMAGE]}
+                alt={route.image?.alt || `${route.to.name} flights`}
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            >
                 <span aria-hidden className="grid h-full w-full place-items-center text-4xl font-extrabold tracking-widest text-white/30">{route.to.code}</span>
-            )}
+            </FallbackImage>
             <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white backdrop-blur-sm">
                 <MdFlight className="h-3.5 w-3.5 rotate-90" aria-hidden />{route.type}
             </span>
