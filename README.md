@@ -54,9 +54,10 @@ The website does not cache CMS data: every request reads from the CMS, so admin 
 | --- | --- |
 | Logo, favicon, site name, header phone, sticky header, sign-in button | `Navbar`, `app/layout.tsx` |
 | Top offer strip, announcement bar, popups, cookie banner, WhatsApp/call buttons, maintenance mode | `app/layout.tsx`, `components/cms/*` |
-| Footer (contact, social, footer menu, payment logos, app links, SEO text, copyright) | `components/layout/Footer.tsx` |
-| Home sections: banners (slider), popular routes (click = flight search), cheapest deals, live offers (copy code), airline logos, why choose us, trust badges, destinations, blog posts, testimonials, FAQs, newsletter, app links. Order, headings and on/off flags come from the CMS | `app/page.tsx` |
+| Footer (contact, social, footer menu, popular routes / airlines / destinations, payment and certificate logos, app links, SEO text, copyright) | `components/layout/Footer.tsx` |
+| Home sections: banners (slider), airline partner logos (in the trust badges section), popular routes (click = flight search), cheapest deals, live offers (copy code), airline logos, why choose us, trust badges, destinations, blog posts, testimonials, FAQs, newsletter, app links. Order, headings and on/off flags come from the CMS | `app/page.tsx` |
 | Search box rules (trip types, passenger limits, cabins, special fares, defaults, popular cities, placeholders, errors) | `components/home/Home.tsx` |
+| Banners for the domestic, international and offers positions; "Offers page" flight deals | `app/components/cms/RoutePages.tsx`, `app/offers` |
 | Travel guides | `app/guides` |
 | Blog, offers, airlines, destinations, domestic and international flight routes (listing and detail pages) | `app/blog`, `app/offers`, `app/airlines`, `app/destinations`, `app/domestic-flights`, `app/international-flights` |
 | About, privacy, terms, disclaimer, refund, special-fare pages | `app/[slug]` (see `app/lib/cms/pages.ts`) |

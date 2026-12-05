@@ -1,7 +1,7 @@
 
 import { unstable_rethrow } from "next/navigation";
 import type {
-    ContactPageDoc, HelpCenter, HomePage, ListResult, SiteBundle,
+    Banner, ContactPageDoc, HelpCenter, HomePage, ListResult, SiteBundle,
 } from "./types";
 
 export const CMS_API_URL = (process.env.CMS_API_URL || process.env.NEXT_PUBLIC_CMS_API_URL || "").replace(/\/$/, "");
@@ -59,6 +59,12 @@ export const getSiteBundle = () => cmsOptional<SiteBundle>("/site-config");
 export const getHome = () => cmsOptional<HomePage>("/home");
 export const getHelpCenter = () => cmsRequired<HelpCenter>("/help-center");
 export const getContactPage = () => cmsRequired<ContactPageDoc>("/contact-page");
+
+/** Live banners for one CMS "Banner position". A failure only hides the banners, not the page. */
+export async function getBanners(position: "domestic" | "international" | "offers"): Promise<Banner[]> {
+    const data = await cmsOptional<ListResult<Banner>>(`/banners${qs({ position, limit: 12 })}`);
+    return (data?.items ?? []).filter((b) => b.desktopImage?.url);
+}
 
 export function listResource<T>(resource: string, params: Record<string, string | number | undefined> = {}) {
     return cmsRequired<ListResult<T>>(`/${resource}${qs(params)}`);

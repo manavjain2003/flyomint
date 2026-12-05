@@ -64,6 +64,15 @@ export default function Footer({ site }: { site: SiteBundle | null }) {
     const year = new Date().getFullYear();
     const siteName = site?.theme?.siteName || "Flyomint";
     const app = site?.mobileApp;
+    const logos = [...(f?.paymentPartners ?? []), ...(f?.certificates ?? [])].filter((p) => p.image?.url);
+    const showAppButtons = Boolean(app?.showInFooter && (app.androidUrl || app.iosUrl));
+    const appButton = "text-[12px] font-semibold rounded-full border border-gray-200 dark:border-gray-700 px-4 py-1.5 text-gray-700 dark:text-gray-300";
+    const popular = [
+        { heading: "Popular domestic routes", links: f?.popularDomesticRoutes ?? [] },
+        { heading: "Popular international routes", links: f?.popularInternationalRoutes ?? [] },
+        { heading: "Popular airlines", links: f?.popularAirlines ?? [] },
+        { heading: "Popular destinations", links: f?.popularDestinations ?? [] },
+    ];
 
     return (
         <footer className="border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
@@ -107,18 +116,33 @@ export default function Footer({ site }: { site: SiteBundle | null }) {
                     <Group heading="Support" links={SUPPORT_LINKS} />
                 </div>
 
+                {popular.some((g) => g.links.length > 0) && (
+                    <div className="mt-10 pt-8 border-t border-gray-100 dark:border-gray-800 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+                        {popular.map((g) => <Group key={g.heading} heading={g.heading} links={g.links} />)}
+                    </div>
+                )}
+
                 {f?.seoText && <RichText html={f.seoText} className="mt-10 pt-8 border-t border-gray-100 dark:border-gray-800 text-xs" />}
 
-                {((f?.paymentPartners?.length ?? 0) > 0 || (f?.certificates?.length ?? 0) > 0 || (app?.showInFooter && (app?.androidUrl || app?.iosUrl))) && (
-                    <div className="mt-8 pt-6 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center gap-x-8 gap-y-4">
-                        {[...(f?.paymentPartners ?? []), ...(f?.certificates ?? [])].map((p) => (
-                            <CmsImage key={p.id} image={p.image} fallbackAlt={p.title} className="h-7 w-auto object-contain" />
-                        ))}
-                        {app?.showInFooter && app?.androidUrl && (
-                            <a href={safeHref(app.androidUrl)} target="_blank" rel="noopener noreferrer" className="text-[12px] font-semibold rounded-full border border-gray-200 dark:border-gray-700 px-4 py-1.5 text-gray-700 dark:text-gray-300">Google Play</a>
+                {(logos.length > 0 || showAppButtons) && (
+                    <div className="mt-8 pt-6 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+                        {showAppButtons && (
+                            <div className="flex flex-wrap items-center gap-8">
+                                {app?.androidUrl && (
+                                    <a href={safeHref(app.androidUrl)} target="_blank" rel="noopener noreferrer" className={appButton}>Google Play</a>
+                                )}
+                                {app?.iosUrl && (
+                                    <a href={safeHref(app.iosUrl)} target="_blank" rel="noopener noreferrer" className={appButton}>App Store</a>
+                                )}
+                            </div>
                         )}
-                        {app?.showInFooter && app?.iosUrl && (
-                            <a href={safeHref(app.iosUrl)} target="_blank" rel="noopener noreferrer" className="text-[12px] font-semibold rounded-full border border-gray-200 dark:border-gray-700 px-4 py-1.5 text-gray-700 dark:text-gray-300">App Store</a>
+                        {/* Payment partner and certificate logos always sit on the right. */}
+                        {logos.length > 0 && (
+                            <div className="ml-auto flex flex-wrap items-center justify-end gap-x-6 gap-y-3">
+                                {logos.map((p) => (
+                                    <CmsImage key={p.id} image={p.image} fallbackAlt={p.title} className="h-7 w-auto object-contain" />
+                                ))}
+                            </div>
                         )}
                     </div>
                 )}
