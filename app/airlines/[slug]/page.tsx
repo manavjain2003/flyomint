@@ -3,6 +3,7 @@ import Link from "next/link";
 import Breadcrumbs from "@/app/components/cms/Breadcrumbs";
 import { Block, Facts, FaqBlock, RichBlock } from "@/app/components/cms/DetailKit";
 import JsonLd from "@/app/components/cms/JsonLd";
+import OfferImage from "@/app/components/cms/OfferImage";
 import { PageContainer, PreviewBanner } from "@/app/components/cms/Layout";
 import RouteCards from "@/app/components/cms/RouteCards";
 import { formatDate, safeHref } from "@/app/lib/cms/format";
@@ -61,10 +62,13 @@ export default async function AirlinePage({ params, searchParams }: Props) {
                     <Block title={`${a.name} offers`}>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             {a.offers!.map((o) => (
-                                <Link key={o.id} href={`/offers/${o.slug}`} className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-5 hover:shadow-md transition-shadow">
-                                    <p className="text-[15px] font-semibold text-gray-900 dark:text-gray-100">{o.title}</p>
-                                    {o.couponCode && <p className="mt-2 text-xs font-mono font-semibold text-[#FF7626]">{o.couponCode}</p>}
-                                    {o.validTill && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Valid till {formatDate(o.validTill, site?.theme?.dateFormat)}</p>}
+                                <Link key={o.id} href={`/offers/${o.slug}`} className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 overflow-hidden hover:shadow-md transition-shadow">
+                                    <OfferImage offer={o} />
+                                    <div className="p-5">
+                                        <p className="text-[15px] font-semibold text-gray-900 dark:text-gray-100">{o.title}</p>
+                                        {o.couponCode && <p className="mt-2 text-xs font-mono font-semibold text-[#FF7626]">{o.couponCode}</p>}
+                                        {o.validTill && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Valid till {formatDate(o.validTill, site?.theme?.dateFormat)}</p>}
+                                    </div>
                                 </Link>
                             ))}
                         </div>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import CmsImage from "@/app/components/cms/CmsImage";
+import OfferImage from "@/app/components/cms/OfferImage";
 import { cardClass, Pager } from "@/app/components/cms/DetailKit";
 import { EmptyState, PageContainer, PageTitle } from "@/app/components/cms/Layout";
 import BannerSlider from "@/app/components/home/BannerSlider";
@@ -36,7 +36,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                         {data.items.map((o) => (
                             <Link key={o.id} href={`/offers/${o.slug}`} className={cardClass}>
-                                {o.image?.url && <CmsImage image={o.image} fallbackAlt={o.title} className="h-40 w-full object-cover" />}
+                                <OfferImage offer={o} />
                                 <div className="p-5">
                                     {o.discount && <span className="inline-block rounded-full bg-[#FF7626]/10 px-3 py-1 text-xs font-bold text-[#FF7626]">{o.discount}</span>}
                                     <h2 className="mt-2 text-[15px] font-semibold text-gray-900 dark:text-gray-100">{o.title}</h2>
