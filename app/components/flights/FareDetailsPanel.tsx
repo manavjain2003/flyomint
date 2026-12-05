@@ -8,7 +8,7 @@ import { type Journey, type FareInfo, type TravelerCounts, type DetailTab } from
 import { formatPrice, formatOffMessage } from "@/app/components/flights/utils";
 import SegmentRouteCard from "@/app/components/flights/SegmentRouteCard";
 import DBFarePolicy, { type DBPolicy } from "@/app/components/flights/DBFarePolicy";
-import { FareRuleTabs, mergeCombinedEntries, type FareRuleEntry } from "@/app/components/flights/FareRuleView";
+import { FareRuleTabs, type FareRuleEntry } from "@/app/components/flights/FareRuleView";
 import { getAirlineFareRule } from "@/app/lib/flightsapi";
 
 const PTC_LABEL: Record<string, string> = {
@@ -128,14 +128,9 @@ export default function FareDetailsPanel({
             setRuleError(res.message || "Could not fetch fare rules.");
             return;
         }
-        let rules = res.rules as RuleEntry[];
-        if (isCombinedRS && rules.some((r) => r.newFormat)) {
-            // merge DEL-DXB + DXB-DEL into a single "DEL-DXB-DEL" entry
-            rules = mergeCombinedEntries(
-                rules as FareRuleEntry[],
-                legs.map((l) => `${l.journey.From}-${l.journey.To}`)
-            ) as RuleEntry[];
-        }
+        // Use the response as-is: separate DEL-DXB / DXB-DEL entries become separate tabs,
+        // a single DEL-DXB-DEL entry stays one table.
+        const rules = res.rules as RuleEntry[];
         setRuleData(rules);
         setRuleFetchedFor(indexKey);
     }

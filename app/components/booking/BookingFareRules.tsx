@@ -5,11 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HiOutlineArrowPath } from "react-icons/hi2";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { getAirlineFareRule } from "@/app/lib/flightsapi";
-import {
-    FareRuleTabs,
-    mergeCombinedEntries,
-    type FareRuleEntry,
-} from "@/app/components/flights/FareRuleView";
+import { FareRuleTabs, type FareRuleEntry } from "@/app/components/flights/FareRuleView";
 
 /**
  * Fare rules for a retrieved booking.
@@ -20,8 +16,6 @@ import {
  *   RS (combined international)  -> 1 call for the whole trip
  *   ON (one way)                 -> 1 call
  *   RT (domestic round trip)     -> 1 call per flight (ON, then RT)
- *
- * TokenID / BookingID / Index / SearchType are all read from the booking retrieve response.
  */
 
 export type FareRuleSlot = {
@@ -37,7 +31,7 @@ export type BookingFareRulesState = {
     missing: boolean;
     requests: { index: string | undefined; searchType: string }[];
     slots: Record<number, FareRuleSlot>;
-    /** Every loaded entry, in request order (feeds the policy container). */
+    /** Every loaded entry, in request order. */
     entries: FareRuleEntry[];
     retry: (i: number) => void;
 };
@@ -114,7 +108,8 @@ export function useBookingFareRules(booking: any, enabled = true): BookingFareRu
         const all = (res.rules ?? []) as FareRuleEntry[];
         let entries: FareRuleEntry[];
         if (isCombined) {
-            entries = mergeCombinedEntries(all, journeys.map(routeOf));
+            // keep the response's own entries: DEL-DXB / DXB-DEL -> tabs, DEL-DXB-DEL -> one table
+            entries = all;
         } else {
             const route = routeOf(journeys[i]).toUpperCase();
             const matching = all.filter((e) => (e.originDestination || "").toUpperCase() === route);
@@ -198,7 +193,7 @@ export default function BookingFareRules({
             </div>
         );
     } else {
-        // Table + important note + Terms & Conditions. Combined (DEL-DXB-DEL) is one slot -> no tabs.
+        // Table + important note + Terms & Conditions. DEL-DXB / DXB-DEL entries become tabs.
         body = <FareRuleTabs key={shown} entries={slot.entries} showTerms />;
     }
 

@@ -164,6 +164,9 @@ export function chainRoutes(routes: string[]) {
  * Combined (RS) fares are a single fare for the whole trip, so the response entries are merged into one
  * entry labelled with the full route (DEL-DXB-DEL). `routes` are the journey routes in order
  * (e.g. ["DEL-DXB", "DXB-DEL"]); when omitted the entries' own labels are used.
+ *
+ * NOTE: no longer used by the pages. The response's own entries are shown as-is
+ * (DEL-DXB / DXB-DEL -> tabs, DEL-DXB-DEL -> one table).
  */
 export function mergeCombinedEntries(entries: FareRuleEntry[], routes?: string[]): FareRuleEntry[] {
     if (entries.length === 0) return entries;
@@ -181,7 +184,7 @@ export function mergeCombinedEntries(entries: FareRuleEntry[], routes?: string[]
 }
 
 /* ------------------------------------------------------------------ */
-/* RED: Refund on Cancellation timeline                                */
+/* RED: Refund on Cancellation timeline (Review page only)             */
 /* ------------------------------------------------------------------ */
 
 export function RefundTimeline({
@@ -433,7 +436,7 @@ export function FareRuleTable({ entry, showTerms = true }: { entry: FareRuleEntr
                 </div>
             </div>
 
-            {/* Fixed disclaimer */}
+            {/* Fixed disclaimer (important note) */}
             <p className="text-[12px] font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2.5 leading-[1.5]">
                 {FARE_RULE_DISCLAIMER}
             </p>
@@ -510,6 +513,7 @@ export function FareRuleTabs({ entries, showTerms = false }: { entries: FareRule
 
 /* ------------------------------------------------------------------ */
 /* Review page: "Cancellation & Date Change Policy" container          */
+/* (the only place the timezone / refund timeline is shown)            */
 /* ------------------------------------------------------------------ */
 
 export function PolicySummaryCard({
