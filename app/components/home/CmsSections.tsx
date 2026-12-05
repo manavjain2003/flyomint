@@ -1,6 +1,7 @@
 import Link from "next/link";
 import SectionShell from "@/app/components/cms/SectionShell";
-import RouteCards, { SearchCard } from "@/app/components/cms/RouteCards";
+import { RouteCardItem, SearchCard } from "@/app/components/cms/RouteCards";
+import RouteSlider from "@/app/components/home/RouteSlider";
 import CmsImage from "@/app/components/cms/CmsImage";
 import { formatDate, formatFare, isExternal, safeHref } from "@/app/lib/cms/format";
 import type {
@@ -17,7 +18,9 @@ export function RoutesSection({ routes, theme, type, heading, text }: Common & {
             title={heading || (type === "domestic" ? "Popular domestic routes." : "Popular international routes.")}
             text={text}
         >
-            <RouteCards routes={routes} theme={theme} />
+            <RouteSlider label={`Popular ${type} routes`}>
+                {routes.map((r) => <RouteCardItem key={r.id} route={r} theme={theme} />)}
+            </RouteSlider>
         </SectionShell>
     );
 }
