@@ -444,24 +444,68 @@ export function FareRuleTable({ entry, showTerms = true }: { entry: FareRuleEntr
 }
 
 /* ------------------------------------------------------------------ */
-/* SRP: show the red timeline if present, otherwise the yellow table   */
+/* Table-only views (Search page, Review slide, My Trip slide)         */
 /* ------------------------------------------------------------------ */
 
+/** Shown when the response has no table (text) fare rules for a flight. */
+export function FareRuleUnavailable() {
+    return (
+        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-4 text-xs text-gray-400 dark:text-gray-500 text-center">
+            Cancellation and date-change charges vary by fare rule and are confirmed at the time of booking.
+        </div>
+    );
+}
+
 /**
- * Search page / booking page logic: red timeline first, yellow table as fallback.
- * Search page passes showTerms={false}; booking page passes showTerms (T&C always shown).
+ * Table format fare rules (Cancellation / Date change table + important note, optionally T&C).
+ * The date-time "timezone" refund timeline is deliberately NOT used here; it only lives on the Review page.
+ *
+ *   - One entry, or "DEL-DXB-DEL" (same rule for both directions)  -> single table, no tabs
+ *   - Separate entries "DEL-DXB" and "DXB-DEL"                      -> one tab per route
+ *
+ * Search page: showTerms={false} (important note only). Review / My Trip slide: showTerms (adds T&C).
  */
-export function FareRuleSrp({ entry, showTerms = false }: { entry: FareRuleEntry; showTerms?: boolean }) {
-    if (hasRefundTimeline(entry)) {
-        return (
-            <div className="space-y-4">
-                <RefundTimeline entry={entry} />
-                {showTerms && <TermsAndConditions terms={entry.terms ?? []} />}
-            </div>
-        );
-    }
-    if (hasFareRuleTable(entry)) return <FareRuleTable entry={entry} showTerms={showTerms} />;
-    return null;
+export function FareRuleTabs({ entries, showTerms = false }: { entries: FareRuleEntry[]; showTerms?: boolean }) {
+    const [active, setActive] = useState(0);
+
+    // Same route listed twice returns the same rule, so one tab is enough.
+    const seen = new Set<string>();
+    const tabs = entries.filter((e) => {
+        const key = (e.originDestination || "").trim().toUpperCase();
+        if (!key) return true;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+
+    const tabbed = tabs.filter((e) => hasFareRuleTable(e));
+    if (tabbed.length === 0) return <FareRuleUnavailable />;
+
+    const current = tabbed[Math.min(active, tabbed.length - 1)];
+
+    return (
+        <div className="space-y-3">
+            {tabbed.length > 1 && (
+                <div className="flex gap-2 flex-wrap">
+                    {tabbed.map((e, i) => (
+                        <button
+                            key={i}
+                            type="button"
+                            onClick={() => setActive(i)}
+                            className={`px-4 h-8 rounded-full text-[12px] font-bold whitespace-nowrap transition-colors ${
+                                i === active
+                                    ? "bg-[#FF7626] text-white"
+                                    : "bg-white dark:bg-gray-900 text-[#FF7626] border border-[#FF7626]"
+                            }`}
+                        >
+                            {(e.originDestination || `Flight ${i + 1}`).replace(/-/g, " - ")}
+                        </button>
+                    ))}
+                </div>
+            )}
+            <FareRuleTable key={active} entry={current} showTerms={showTerms} />
+        </div>
+    );
 }
 
 /* ------------------------------------------------------------------ */
