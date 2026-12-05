@@ -26,6 +26,15 @@ export function FareDealsSection({ deals, theme, heading, text }: Common & { dea
     if (deals.length === 0) return null;
     return (
         <SectionShell eyebrow="Cheapest fares" title={heading || "Low fares, right now."} text={text}>
+            <DealGrid deals={deals} theme={theme} />
+        </SectionShell>
+    );
+}
+
+/** Fare deal cards, used on the home page and the Offers page. */
+export function DealGrid({ deals, theme }: { deals: DealCard[]; theme: SiteTheme | null }) {
+    return (
+        <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {deals.map((d) => {
                     const body = (
@@ -56,7 +65,7 @@ export function FareDealsSection({ deals, theme, heading, text }: Common & { dea
                 })}
             </div>
             {theme?.fareDisclaimer && <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">{theme.fareDisclaimer}</p>}
-        </SectionShell>
+        </>
     );
 }
 
@@ -80,8 +89,9 @@ export function WhyChooseUsSection({ items, heading, text }: Common & { items: W
 }
 
 export function TrustSection({ groups, heading, text }: Common & { groups: TrustGroups }) {
-    const { badges, counters, certificates } = groups;
-    if (badges.length + counters.length + certificates.length === 0) return null;
+    const { badges, counters, certificates, airlinePartners = [] } = groups;
+    const partners = airlinePartners.filter((p) => p.image?.url);
+    if (badges.length + counters.length + certificates.length + partners.length === 0) return null;
     return (
         <SectionShell eyebrow="Trusted" title={heading || "Travel with confidence."} text={text}>
             {counters.length > 0 && (
@@ -104,6 +114,18 @@ export function TrustSection({ groups, heading, text }: Common & { groups: Trust
                     </div>
                 ))}
             </div>
+            {partners.length > 0 && (
+                <div className="mt-10">
+                    <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Airline partners</h3>
+                    <ul className="flex flex-wrap items-center gap-4">
+                        {partners.map((p) => (
+                            <li key={p.id} className="grid place-items-center h-16 w-32 rounded-xl bg-white px-3 ring-1 ring-gray-200 dark:ring-gray-700">
+                                <CmsImage image={p.image} fallbackAlt={p.title} className="h-10 w-auto max-w-full object-contain" />
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
         </SectionShell>
     );
 }

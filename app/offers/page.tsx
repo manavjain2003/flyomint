@@ -3,10 +3,12 @@ import Link from "next/link";
 import CmsImage from "@/app/components/cms/CmsImage";
 import { cardClass, Pager } from "@/app/components/cms/DetailKit";
 import { EmptyState, PageContainer, PageTitle } from "@/app/components/cms/Layout";
+import BannerSlider from "@/app/components/home/BannerSlider";
+import { DealGrid } from "@/app/components/home/CmsSections";
 import { formatDate } from "@/app/lib/cms/format";
 import { pageParam } from "@/app/lib/cms/detail";
-import { getSiteBundle, listResource } from "@/app/lib/cms/server";
-import type { Offer } from "@/app/lib/cms/types";
+import { getBanners, getSiteBundle, listResource } from "@/app/lib/cms/server";
+import type { DealCard, Offer } from "@/app/lib/cms/types";
 
 export const metadata: Metadata = {
     title: "Offers",
@@ -16,11 +18,20 @@ export const metadata: Metadata = {
 
 export default async function OffersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
     const page = pageParam((await searchParams).page);
-    const [data, site] = await Promise.all([listResource<Offer>("offers", { limit: 24, page }), getSiteBundle()]);
+    const [data, dealData, banners, site] = await Promise.all([
+        listResource<Offer>("offers", { limit: 24, page }),
+        listResource<DealCard>("deals", { showOn: "offers", limit: 24 }),
+        getBanners("offers"),
+        getSiteBundle(),
+    ]);
+    const deals = page === 1 ? dealData?.items ?? [] : [];
+    const hasOffers = Boolean(data && data.items.length > 0);
     return (
+        <>
+        <BannerSlider banners={banners} />
         <PageContainer>
             <PageTitle eyebrow="Offers" title="Offers" intro="Latest flight offers, coupon codes and discounts." />
-            {data && data.items.length > 0 ? (
+            {data && hasOffers ? (
                 <>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                         {data.items.map((o) => (
@@ -36,7 +47,14 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
                     </div>
                     <Pager basePath="/offers" page={data.page} pages={data.pages} />
                 </>
-            ) : <EmptyState message="No offers right now. Check back soon." />}
+            ) : deals.length === 0 && <EmptyState message="No offers right now. Check back soon." />}
+            {deals.length > 0 && (
+                <section className={hasOffers ? "mt-12" : ""}>
+                    <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100 mb-5">Flight deals</h2>
+                    <DealGrid deals={deals} theme={site?.theme ?? null} />
+                </section>
+            )}
         </PageContainer>
+        </>
     );
 }

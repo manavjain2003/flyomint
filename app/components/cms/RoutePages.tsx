@@ -6,10 +6,11 @@ import { Block, DetailHero, Facts, FaqBlock, Pager, RichBlock } from "@/app/comp
 import JsonLd from "@/app/components/cms/JsonLd";
 import { EmptyState, PageContainer, PageTitle, PreviewBanner } from "@/app/components/cms/Layout";
 import RouteCards, { SearchCard } from "@/app/components/cms/RouteCards";
+import BannerSlider from "@/app/components/home/BannerSlider";
 import { formatFare, safeHref } from "@/app/lib/cms/format";
 import { loadDetail, pageParam } from "@/app/lib/cms/detail";
 import { seoToMetadata } from "@/app/lib/cms/seo";
-import { getSiteBundle, listResource } from "@/app/lib/cms/server";
+import { getBanners, getSiteBundle, listResource } from "@/app/lib/cms/server";
 import type { Route, RouteCard } from "@/app/lib/cms/types";
 
 type Kind = "domestic" | "international";
@@ -27,8 +28,10 @@ export function routeListMetadata(kind: Kind): Metadata {
 
 export async function RouteListPage({ kind, searchParams }: { kind: Kind; searchParams: SearchParams }) {
     const page = pageParam((await searchParams).page);
-    const [data, site] = await Promise.all([listResource<RouteCard>("routes", { type: kind, limit: 24, page }), getSiteBundle()]);
+    const [data, banners, site] = await Promise.all([listResource<RouteCard>("routes", { type: kind, limit: 24, page }), getBanners(kind), getSiteBundle()]);
     return (
+        <>
+        <BannerSlider banners={banners} />
         <PageContainer>
             <PageTitle eyebrow="Flights" title={COPY[kind].title} intro={COPY[kind].intro} />
             {data && data.items.length > 0 ? (
@@ -38,6 +41,7 @@ export async function RouteListPage({ kind, searchParams }: { kind: Kind; search
                 </>
             ) : <EmptyState message="No routes available yet." />}
         </PageContainer>
+        </>
     );
 }
 
@@ -53,6 +57,10 @@ export async function RouteDetailPage({ kind, params, searchParams }: { kind: Ki
     const from = route.fromCity, to = route.toCity;
 
     const flights = route.popularFlights ?? [];
+    // CMS theme setting "Show fare on route pages".
+    const showFare = theme?.showFareOnRoutePages !== false;
+    const cards = (list: RouteCard[]) => (showFare ? list : list.map((r) => ({ ...r, fare: null })));
+    const flightColumns = ["Airline", "Flight", "Departs", "Arrives", "Duration", ...(showFare ? ["Fare"] : [])];
     return (
         <div className="flex-1 bg-slate-50 dark:bg-neutral-950">
             <PreviewBanner show={preview} />
@@ -61,7 +69,7 @@ export async function RouteDetailPage({ kind, params, searchParams }: { kind: Ki
                 <Breadcrumbs seo={route.seo} />
                 <DetailHero eyebrow={kind === "international" ? "International flights" : "Domestic flights"} title={route.heading || route.name} image={route.bannerImage}>
                     <div className="flex flex-wrap items-center gap-4">
-                        {route.cheapestFare !== null && (
+                        {showFare && route.cheapestFare !== null && (
                             <p className="text-sm text-sky-100">
                                 {theme?.fareLabel || "Starting from"} <span className="block text-3xl font-bold text-white">{formatFare(route.cheapestFare, theme)}</span>
                             </p>
@@ -90,7 +98,7 @@ export async function RouteDetailPage({ kind, params, searchParams }: { kind: Ki
                         <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
                             <table className="w-full text-sm text-left">
                                 <thead className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-800">
-                                    <tr>{["Airline", "Flight", "Departs", "Arrives", "Duration", "Fare"].map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
+                                    <tr>{flightColumns.map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}</tr>
                                 </thead>
                                 <tbody className="text-gray-900 dark:text-gray-100">
                                     {flights.map((f, i) => (
@@ -98,7 +106,7 @@ export async function RouteDetailPage({ kind, params, searchParams }: { kind: Ki
                                             <td className="px-4 py-3 font-medium">{f.airline}</td><td className="px-4 py-3">{f.flightNumber}</td>
                                             <td className="px-4 py-3">{f.departure}</td><td className="px-4 py-3">{f.arrival}</td>
                                             <td className="px-4 py-3">{f.duration}</td>
-                                            <td className="px-4 py-3 font-semibold text-[#FF7626]">{f.fare ? formatFare(f.fare, theme) : ""}</td>
+                                            {showFare && <td className="px-4 py-3 font-semibold text-[#FF7626]">{f.fare ? formatFare(f.fare, theme) : ""}</td>}
                                         </tr>
                                     ))}
                                 </tbody>
@@ -132,9 +140,9 @@ export async function RouteDetailPage({ kind, params, searchParams }: { kind: Ki
                     </Block>
                 )}
 
-                {route.relatedRoutes.length > 0 && <Block title="Return flights"><RouteCards routes={route.relatedRoutes} theme={theme} /></Block>}
-                {route.nearbyRoutes.length > 0 && <Block title={`More flights to ${to?.name ?? "this city"}`}><RouteCards routes={route.nearbyRoutes} theme={theme} /></Block>}
-                {route.popularFromCity.length > 0 && <Block title={`Popular flights from ${from?.name ?? "this city"}`}><RouteCards routes={route.popularFromCity} theme={theme} /></Block>}
+                {route.relatedRoutes.length > 0 && <Block title="Return flights"><RouteCards routes={cards(route.relatedRoutes)} theme={theme} /></Block>}
+                {route.nearbyRoutes.length > 0 && <Block title={`More flights to ${to?.name ?? "this city"}`}><RouteCards routes={cards(route.nearbyRoutes)} theme={theme} /></Block>}
+                {route.popularFromCity.length > 0 && <Block title={`Popular flights from ${from?.name ?? "this city"}`}><RouteCards routes={cards(route.popularFromCity)} theme={theme} /></Block>}
 
                 <RichBlock title="Travel information" html={route.seoText} />
                 <FaqBlock faqs={route.faqs} />
