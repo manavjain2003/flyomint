@@ -76,7 +76,7 @@ export function WhyChooseUsSection({ items, heading, text }: Common & { items: W
     if (!items || items.length === 0) return null;
     return (
         <SectionShell eyebrow="Why Flyomint" title={heading || "Why choose us."} text={text}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {items.map((it, i) => (
                     <div key={i} className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 p-6">
                         <span className="grid place-items-center w-11 h-11 rounded-full bg-[#eaf4fb] ring-1 ring-sky-100 dark:ring-0 mb-4">
