@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { MdFlight } from "react-icons/md";
+import CmsImage from "@/app/components/cms/CmsImage";
 import { formatFare } from "@/app/lib/cms/format";
 import type { RouteCard, SiteTheme } from "@/app/lib/cms/types";
 
@@ -38,6 +39,22 @@ export function SearchCard({ from, to, fromCity, toCity, className, children }: 
     );
 }
 
+/** Picture on top of a route card. Without an uploaded image the card shows the destination code instead. */
+function RouteImage({ route }: { route: RouteCard }) {
+    return (
+        <div className="relative h-40 w-full shrink-0 overflow-hidden bg-gradient-to-br from-[#0f2744] via-[#14395f] to-[#1c8fc7]">
+            {route.image?.url ? (
+                <CmsImage image={route.image} fallbackAlt={`${route.to.name} flights`} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            ) : (
+                <span aria-hidden className="grid h-full w-full place-items-center text-4xl font-extrabold tracking-widest text-white/30">{route.to.code}</span>
+            )}
+            <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white backdrop-blur-sm">
+                <MdFlight className="h-3.5 w-3.5 rotate-90" aria-hidden />{route.type}
+            </span>
+        </div>
+    );
+}
+
 export default function RouteCards({ routes, theme }: { routes: RouteCard[]; theme?: SiteTheme | null }) {
     if (routes.length === 0) return null;
     return (
@@ -49,21 +66,20 @@ export default function RouteCards({ routes, theme }: { routes: RouteCard[]; the
                     to={r.to.code}
                     fromCity={r.from.name}
                     toCity={r.to.name}
-                    className="group bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 hover:shadow-md hover:border-gray-300 dark:hover:border-gray-600 transition-shadow"
+                    className="group flex h-full flex-col overflow-hidden bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 cursor-pointer hover:shadow-lg hover:border-gray-300 dark:hover:border-gray-600 transition-shadow"
                 >
-                    <div className="flex items-center gap-3 mb-4">
-                        <span className="grid place-items-center w-9 h-9 rounded-full bg-[#eaf4fb] dark:bg-sky-500/15"><MdFlight className="w-4 h-4 text-[#1c8fc7] rotate-90" /></span>
-                        <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{r.type}</span>
-                    </div>
-                    <p className="text-[15px] font-semibold text-gray-900 dark:text-gray-100 group-hover:text-[#1c8fc7] transition-colors">
-                        {r.from.name} <span className="text-gray-400 dark:text-gray-500">→</span> {r.to.name}
-                    </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{r.from.code} – {r.to.code}</p>
-                    {r.fare !== null && (
-                        <p className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800 text-xs text-gray-500 dark:text-gray-400">
-                            {theme?.fareLabel || "Starting from"} <span className="block text-lg font-bold text-[#FF7626]">{formatFare(r.fare, theme)}</span>
+                    <RouteImage route={r} />
+                    <div className="w-full flex-1 p-5">
+                        <p className="text-[15px] font-semibold text-gray-900 dark:text-gray-100 group-hover:text-[#1c8fc7] transition-colors">
+                            {r.from.name} <span className="text-gray-400 dark:text-gray-500">→</span> {r.to.name}
                         </p>
-                    )}
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{r.from.code} – {r.to.code}</p>
+                        {r.fare !== null && (
+                            <p className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800 text-xs text-gray-500 dark:text-gray-400">
+                                {theme?.fareLabel || "Starting from"} <span className="block text-lg font-bold text-[#FF7626]">{formatFare(r.fare, theme)}</span>
+                            </p>
+                        )}
+                    </div>
                 </SearchCard>
             ))}
         </div>
