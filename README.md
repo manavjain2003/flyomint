@@ -42,7 +42,7 @@ All marketing/content on this site is managed in [flyomint-cms](https://github.c
 
 ### Setup
 
-1. Run the CMS server (`flyomint-cms/server`, default port 5000) and seed it (`npm run seed`).
+1. Run the CMS server (`flyomint-cms/server`, default port 5000). On first start it creates the admin user, templates, guides, pages and menus.
 2. Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_CMS_API_URL` (e.g. `http://localhost:5000/api/public`) and `NEXT_PUBLIC_SITE_URL`.
 3. `npm run dev`.
 
@@ -69,3 +69,11 @@ The website does not cache CMS data: every request reads from the CMS, so admin 
 The header keeps the app's own links (Search, My Trips, Support); the CMS "Navigation" menus only drive the footer.
 `sitemap.xml` is served as the CMS generates it. CMS links (banners, popups, menus) should point to pages that exist
 (`/`, `/offers`, `/blog`, `/help-center`, `/contact-us`, `/faqs`, `/guides`, `/about-us`, ...). Old URLs (`/support`, `/contact`, `/about`, ...) redirect permanently.
+
+### Why something in the CMS may not show on the site
+
+- **Status** must be *Published* for routes, destinations, offers, blogs and guides (new routes, destinations and offers are published by default), and **Active** must be ticked.
+- **Popular / Featured** flags choose the items for the home page and footer lists (Popular airlines, Popular destinations, Featured routes). If nothing is flagged yet, the latest live items are shown instead.
+- **Deals** need "Home page" ticked under *Show the deal on*, and today must be inside their start/end date.
+- **FAQs** need "Home" ticked under *Show the FAQ on* to appear in the home page FAQ section.
+- If the CMS is unreachable (wrong `NEXT_PUBLIC_CMS_API_URL`, or no response within 8 seconds) the home page falls back to the search box only.

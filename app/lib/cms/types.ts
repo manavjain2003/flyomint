@@ -35,6 +35,8 @@ export type DealCard = {
     link?: string;
     fare: number | null;
     route: RouteCard | null;
+    fromCity?: { name?: string; code?: string } | null;
+    airline?: { name?: string; slug?: string; code?: string } | null;
 };
 
 export type SiteTheme = {
