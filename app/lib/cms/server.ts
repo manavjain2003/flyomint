@@ -1,48 +1,46 @@
 
+import { unstable_rethrow } from "next/navigation";
 import type {
     ContactPageDoc, HelpCenter, HomePage, ListResult, SiteBundle,
 } from "./types";
 
 export const CMS_API_URL = (process.env.CMS_API_URL || process.env.NEXT_PUBLIC_CMS_API_URL || "").replace(/\/$/, "");
-export const REVALIDATE_SECONDS = 60; // CMS itself caches public responses for 60s
 
 export type CmsResult<T> = { ok: true; data: T } | { ok: false; status: number };
 
-type Opts = { revalidate?: number | false; noStore?: boolean };
-
-export async function cmsFetch<T>(path: string, opts: Opts = {}): Promise<CmsResult<T>> {
+/** CMS data is never cached here: every call goes to the CMS. */
+export async function cmsFetch<T>(path: string): Promise<CmsResult<T>> {
     if (!CMS_API_URL) {
         console.error("[cms] NEXT_PUBLIC_CMS_API_URL is not set");
         return { ok: false, status: 0 };
     }
     try {
         const res = await fetch(`${CMS_API_URL}${path}`, {
-            ...(opts.noStore
-                ? { cache: "no-store" as const }
-                : { next: { revalidate: opts.revalidate ?? REVALIDATE_SECONDS } }),
+            cache: "no-store",
             headers: { Accept: "application/json" },
             signal: AbortSignal.timeout(8000),
         });
         if (!res.ok) return { ok: false, status: res.status };
         return { ok: true, data: (await res.json()) as T };
     } catch (err) {
+        unstable_rethrow(err);
         console.error(`[cms] GET ${path} failed:`, (err as Error).message);
         return { ok: false, status: 0 };
     }
 }
 
 /** Optional data: returns null on any failure (used for layout/home so the site degrades gracefully). */
-export async function cmsOptional<T>(path: string, opts?: Opts): Promise<T | null> {
-    const r = await cmsFetch<T>(path, opts);
+export async function cmsOptional<T>(path: string): Promise<T | null> {
+    const r = await cmsFetch<T>(path);
     return r.ok ? r.data : null;
 }
 
 /**
  * Required data for a page: 404 -> notFound() is handled by the caller via `null`,
- * any other failure throws so Next shows error.tsx and does NOT cache a broken page.
+ * any other failure throws so Next shows error.tsx rather than a broken page.
  */
-export async function cmsRequired<T>(path: string, opts?: Opts): Promise<T | null> {
-    const r = await cmsFetch<T>(path, opts);
+export async function cmsRequired<T>(path: string): Promise<T | null> {
+    const r = await cmsFetch<T>(path);
     if (r.ok) return r.data;
     if (r.status === 404) return null;
     throw new Error(`CMS request failed (${r.status || "network"}): ${path}`);
@@ -68,7 +66,7 @@ export function listResource<T>(resource: string, params: Record<string, string 
 
 export async function getDetail<T>(resource: string, slug: string, preview?: string): Promise<T | null> {
     if (preview) {
-        const draft = await cmsOptional<T>(`/preview/${encodeURIComponent(preview)}`, { noStore: true });
+        const draft = await cmsOptional<T>(`/preview/${encodeURIComponent(preview)}`);
         if (draft) return draft;
     }
     return cmsRequired<T>(`/${resource}/${encodeURIComponent(slug)}`);

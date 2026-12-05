@@ -46,7 +46,7 @@ All marketing/content on this site is managed in [flyomint-cms](https://github.c
 2. Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_CMS_API_URL` (e.g. `http://localhost:5000/api/public`) and `NEXT_PUBLIC_SITE_URL`.
 3. `npm run dev`.
 
-Content is cached for 60 seconds (same as the CMS), so admin changes appear within a minute. If the CMS is unreachable the home page falls back to the search box only and content pages show an error page rather than a broken one.
+The website does not cache CMS data: every request reads from the CMS, so admin changes appear on the next page load. If the CMS is unreachable the home page falls back to the search box only and content pages show an error page rather than a broken one.
 
 ### What is driven by the CMS
 

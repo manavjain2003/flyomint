@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { CMS_API_URL } from "@/app/lib/cms/server";
 
 /** Paths the CMS lists in its sitemap but that this website does not have pages for. */
@@ -10,14 +11,15 @@ const pathOf = (loc: string) => {
 /** Serves the CMS-generated sitemap, without URLs for sections that do not exist on this site. */
 export async function GET() {
     try {
-        const res = await fetch(`${CMS_API_URL}/sitemap.xml`, { next: { revalidate: 300 } });
+        const res = await fetch(`${CMS_API_URL}/sitemap.xml`, { cache: "no-store" });
         if (!res.ok) throw new Error(String(res.status));
         const xml = (await res.text()).replace(/<url>[\s\S]*?<\/url>/g, (block) => {
             const loc = block.match(/<loc>\s*([^<]+?)\s*<\/loc>/)?.[1] ?? "";
             return NOT_ON_THIS_SITE.test(pathOf(loc)) ? "" : block;
         });
         return new Response(xml, { headers: { "Content-Type": "application/xml; charset=utf-8" } });
-    } catch {
+    } catch (err) {
+        unstable_rethrow(err);
         return new Response("Sitemap unavailable", { status: 503 });
     }
 }
