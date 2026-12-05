@@ -41,7 +41,7 @@ export function SearchCard({ from, to, fromCity, toCity, className, children }: 
 export default function RouteCards({ routes, theme }: { routes: RouteCard[]; theme?: SiteTheme | null }) {
     if (routes.length === 0) return null;
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {routes.map((r) => (
                 <SearchCard
                     key={r.id}
