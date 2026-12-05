@@ -37,10 +37,7 @@ function getStoredTheme(): Theme {
   } catch {
     // storage disabled
   }
-  // fallback to system preference
-  if (typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-    return "dark";
-  }
+  // Light is the default; dark only when the visitor has switched to it.
   return "light";
 }
 
@@ -99,9 +96,7 @@ export const noFlashThemeScript = `
 (function () {
   try {
     var stored = localStorage.getItem('${STORAGE_KEY}');
-    var theme = stored === 'dark' || stored === 'light'
-      ? stored
-      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var theme = stored === 'dark' ? 'dark' : 'light';
     if (theme === 'dark') {
       document.documentElement.classList.add('dark');
     } else {
