@@ -21,11 +21,8 @@ import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { getAirlinePricing, getAirlineFareRule } from "@/app/lib/flightsapi";
 import DBFarePolicy from "@/app/components/flights/DBFarePolicy";
 import {
-    RefundTimeline,
-    FareRuleTable,
+    FareRuleTabs,
     PolicySummaryCard,
-    hasRefundTimeline,
-    hasFareRuleTable,
     mergeCombinedEntries,
     type FareRuleEntry,
 } from "@/app/components/flights/FareRuleView";
@@ -595,18 +592,20 @@ function RulesCard({ legs, ruleLoading, ruleError, ruleData, onRetry }: {
                 </div>
             )}
 
+            {/* New FareRule[] format: slide shows the table + important note + Terms & Conditions
+                (the timeline lives on the page, not in the slide). */}
+            {!ruleLoading &&
+                !ruleError &&
+                ruleData &&
+                ruleData.some((entry) => entry.newFormat) && (
+                    <FareRuleTabs entries={ruleData.filter((entry) => entry.newFormat)} showTerms />
+                )}
+
             {!ruleLoading &&
                 !ruleError &&
                 ruleData &&
                 ruleData.length > 0 &&
-                ruleData.map((entry, i) => {
-                    // New FareRule[] format. The slide shows the yellow part (fare rule table + T&C).
-                    if (entry.newFormat) {
-                        if (hasFareRuleTable(entry)) return <FareRuleTable key={i} entry={entry} />;
-                        // No text rules in the response: fall back to the timeline so the slide isn't empty.
-                        if (hasRefundTimeline(entry)) return <RefundTimeline key={i} entry={entry} />;
-                        return null;
-                    }
+                ruleData.filter((entry) => !entry.newFormat).map((entry, i) => {
                     if (entry.dbPolicy) {
                         return <DBFarePolicy key={i} policy={entry.dbPolicy} />;
                     }

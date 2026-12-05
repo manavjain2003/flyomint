@@ -9,7 +9,6 @@ import BookingFareRules, {
   useBookingFareRules,
   type BookingFareRulesState,
 } from "@/app/components/booking/BookingFareRules";
-import { PolicySummaryCard } from "@/app/components/flights/FareRuleView";
 
 type SSR = {
   SID: number;
@@ -297,9 +296,9 @@ function BookingConfirmationPage() {
   const [copied, setCopied] = useState(false);
   const [panel, setPanel] = useState<"cancel" | "reschedule" | "fareRules" | null>(null);
   const [fareRuleJourney, setFareRuleJourney] = useState<number | null>(null);
-  // Fetched once, shared by the policy container and the fare rules panel.
-  const fareRules = useBookingFareRules(booking);
   const [panelVisible, setPanelVisible] = useState(false);
+  // Fetched once, the first time the fare rules panel is opened (table format only, no timezone UI).
+  const fareRules = useBookingFareRules(booking, panel === "fareRules");
   const [pendingMessage, setPendingMessage] = useState<string | null>(null);
   const [downloadingTicket, setDownloadingTicket] = useState(false);
   const [downloadingInvoice, setDownloadingInvoice] = useState(false);
@@ -862,12 +861,6 @@ const totalSSR = booking?.Journey.reduce((sum, j) => sum + (j.FareInfo?.SSRCharg
                   </div>
                 );
               })}
-
-              <PolicySummaryCard
-                entries={fareRules.entries}
-                onViewPolicy={() => openPanel("fareRules")}
-                className=""
-              />
 
               {((booking?.ContactInfo && (booking.ContactInfo.Mobile || booking.ContactInfo.Email)) ||
                 booking?.Journey?.[0]?.Segments?.[0]) && (

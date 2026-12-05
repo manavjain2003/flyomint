@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the booking retrieve payload is untyped */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HiOutlineArrowPath } from "react-icons/hi2";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { getAirlineFareRule } from "@/app/lib/flightsapi";
 import {
-    FareRuleSrp,
+    FareRuleTabs,
     mergeCombinedEntries,
     type FareRuleEntry,
 } from "@/app/components/flights/FareRuleView";
@@ -14,9 +14,8 @@ import {
 /**
  * Fare rules for a retrieved booking.
  *
- * `useBookingFareRules` fetches the rules ONCE per booking and is shared by the page's "Cancellation &
- * Date Change Policy" container and the fare rules side panel, so opening the panel never triggers a
- * second API call.
+ * `useBookingFareRules` fetches the rules ONCE per booking, when the fare rules side panel is first
+ * opened (`enabled`). My Trip shows the table format only (no timezone / refund timeline on the page).
  *
  *   RS (combined international)  -> 1 call for the whole trip
  *   ON (one way)                 -> 1 call
@@ -60,7 +59,7 @@ function toIndexList(v: any): string[] {
     return [String(v)];
 }
 
-export function useBookingFareRules(booking: any): BookingFareRulesState {
+export function useBookingFareRules(booking: any, enabled = true): BookingFareRulesState {
     const journeys: any[] = booking?.Journey ?? [];
     const tokenId: string = pickField(booking, ["TokenID", "TokenId"]) || "";
     const bookingId: string = pickField(booking, ["BookingID", "BookingId"]) || "";
@@ -127,10 +126,10 @@ export function useBookingFareRules(booking: any): BookingFareRulesState {
     }
 
     useEffect(() => {
-        if (missing) return;
+        if (missing || !enabled) return;
         requests.forEach((_, i) => load(i));
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [tokenId, bookingId, searchType, journeys.length]);
+    }, [tokenId, bookingId, searchType, journeys.length, enabled]);
 
     const entries = requests.flatMap((_, i) => slots[i]?.entries ?? []);
 
@@ -147,6 +146,7 @@ export default function BookingFareRules({
     journeyIndex?: number;
 }) {
     const { requests, slots, missing, isCombined, retry } = rules;
+    const [activeTab, setActiveTab] = useState(0);
 
     // Just the clicked journey, or all of them. Combined (RS) has one slot for the whole trip.
     const visible: number[] =
@@ -163,56 +163,66 @@ export default function BookingFareRules({
         );
     }
 
+    const shown = visible.length > 1 ? visible[Math.min(activeTab, visible.length - 1)] : visible[0];
+    const routeLabel = (i: number) => {
+        const j = rules.journeys[i];
+        return j?.From && j?.To ? `${j.From} - ${j.To}` : `Flight ${i + 1}`;
+    };
+
+    const slot = slots[shown];
+    let body: ReactNode;
+    if (!slot || slot.loading) {
+        body = (
+            <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4 flex items-center gap-2 text-sm text-gray-400 dark:text-gray-500">
+                <AiOutlineLoading3Quarters className="w-4 h-4 animate-spin text-[#FF7626]" />
+                Fetching fare rules...
+            </div>
+        );
+    } else if (slot.error) {
+        body = (
+            <div className="bg-red-50 dark:bg-red-950 border border-red-100 dark:border-red-900 rounded-xl p-4 flex items-center justify-between gap-3">
+                <p className="text-sm text-red-600 dark:text-red-400">{slot.error}</p>
+                <button
+                    type="button"
+                    onClick={() => retry(shown)}
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-red-600 dark:text-red-400 shrink-0"
+                >
+                    <HiOutlineArrowPath className="w-4 h-4" /> Retry
+                </button>
+            </div>
+        );
+    } else if (slot.entries.length === 0) {
+        body = (
+            <div className="rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3 text-xs text-gray-500 dark:text-gray-400">
+                No fare rules were returned for this flight.
+            </div>
+        );
+    } else {
+        // Table + important note + Terms & Conditions. Combined (DEL-DXB-DEL) is one slot -> no tabs.
+        body = <FareRuleTabs key={shown} entries={slot.entries} showTerms />;
+    }
+
     return (
-        <div className="space-y-5">
-            {visible.map((i) => {
-                const slot = slots[i];
-                if (!slot || slot.loading) {
-                    return (
-                        <div
+        <div className="space-y-4">
+            {visible.length > 1 && (
+                <div className="flex gap-2 flex-wrap">
+                    {visible.map((i, ti) => (
+                        <button
                             key={i}
-                            className="rounded-xl border border-gray-200 dark:border-gray-700 p-4 flex items-center gap-2 text-sm text-gray-400 dark:text-gray-500"
+                            type="button"
+                            onClick={() => setActiveTab(ti)}
+                            className={`px-4 h-8 rounded-full text-[12px] font-bold whitespace-nowrap transition-colors ${
+                                ti === activeTab
+                                    ? "bg-[#FF7626] text-white"
+                                    : "bg-white dark:bg-gray-900 text-[#FF7626] border border-[#FF7626]"
+                            }`}
                         >
-                            <AiOutlineLoading3Quarters className="w-4 h-4 animate-spin text-[#FF7626]" />
-                            Fetching fare rules...
-                        </div>
-                    );
-                }
-                if (slot.error) {
-                    return (
-                        <div
-                            key={i}
-                            className="bg-red-50 dark:bg-red-950 border border-red-100 dark:border-red-900 rounded-xl p-4 flex items-center justify-between gap-3"
-                        >
-                            <p className="text-sm text-red-600 dark:text-red-400">{slot.error}</p>
-                            <button
-                                type="button"
-                                onClick={() => retry(i)}
-                                className="inline-flex items-center gap-1.5 text-sm font-semibold text-red-600 dark:text-red-400 shrink-0"
-                            >
-                                <HiOutlineArrowPath className="w-4 h-4" /> Retry
-                            </button>
-                        </div>
-                    );
-                }
-                if (slot.entries.length === 0) {
-                    return (
-                        <div
-                            key={i}
-                            className="rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3 text-xs text-gray-500 dark:text-gray-400"
-                        >
-                            No fare rules were returned for this flight.
-                        </div>
-                    );
-                }
-                return (
-                    <div key={i} className="space-y-4">
-                        {slot.entries.map((entry, ei) => (
-                            <FareRuleSrp key={ei} entry={entry} showTerms />
-                        ))}
-                    </div>
-                );
-            })}
+                            {routeLabel(i)}
+                        </button>
+                    ))}
+                </div>
+            )}
+            {body}
         </div>
     );
 }
