@@ -34,41 +34,70 @@ export function FareDealsSection({ deals, theme, heading, text }: Common & { dea
     );
 }
 
-/** Fare deal cards, used on the home page and the Offers page. */
+const DEAL_SECTION_ORDER = ["today", "last-minute", "weekend", "city-cheapest", "airline-wise"];
+const DEAL_SECTION_TITLES: Record<string, string> = {
+    today: "Today's deals",
+    "last-minute": "Last minute deals",
+    weekend: "Weekend deals",
+    "city-cheapest": "Cheapest flights from a city",
+    "airline-wise": "Airline wise deals",
+};
+
+/** Fare deal cards, used on the home page and the Offers page. Grouped by deal section when there is more than one. */
 export function DealGrid({ deals, theme }: { deals: DealCard[]; theme: SiteTheme | null }) {
+    const groups = DEAL_SECTION_ORDER
+        .map((key) => ({ key, items: deals.filter((d) => d.section === key) }))
+        .filter((g) => g.items.length > 0);
+    const known = new Set(DEAL_SECTION_ORDER);
+    const other = deals.filter((d) => !known.has(d.section));
+    if (other.length > 0) groups.push({ key: "other", items: other });
+    const showTitles = groups.length > 1;
     return (
         <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                {deals.map((d) => {
-                    const body = (
-                        <>
-                            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">{d.section.replace("-", " ")}</p>
-                            <p className="text-[15px] font-semibold text-gray-900 dark:text-gray-100">{d.title}</p>
-                            {d.route && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{d.route.from.code} → {d.route.to.code}</p>}
-                            {d.fare !== null && (
-                                <p className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800 text-xs text-gray-500 dark:text-gray-400">
-                                    {theme?.fareLabel || "Starting from"}
-                                    <span className="block text-lg font-bold text-[#FF7626]">{formatFare(d.fare, theme)}</span>
-                                </p>
-                            )}
-                        </>
-                    );
-                    const cls = "block bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 hover:shadow-md hover:border-gray-300 dark:hover:border-gray-600 transition-shadow";
-                    // A deal on a route runs that search; any other deal uses the link set in the CMS (if it is not a page we no longer have).
-                    if (d.route) {
-                        return (
-                            <SearchCard key={d.id} from={d.route.from.code} to={d.route.to.code} fromCity={d.route.from.name} toCity={d.route.to.name} className={cls}>{body}</SearchCard>
-                        );
-                    }
-                    const href = safeHref(d.link);
-                    if (href === "#") return <div key={d.id} className={cls}>{body}</div>;
-                    return isExternal(href)
-                        ? <a key={d.id} href={href} target="_blank" rel="noopener noreferrer" className={cls}>{body}</a>
-                        : <a key={d.id} href={href} className={cls}>{body}</a>;
-                })}
-            </div>
+            {groups.map((g) => (
+                <div key={g.key} className={showTitles ? "mb-8 last:mb-0" : ""}>
+                    {showTitles && <h3 className="mb-4 text-base font-semibold text-gray-900 dark:text-gray-100">{DEAL_SECTION_TITLES[g.key] ?? "More deals"}</h3>}
+                    <DealCards deals={g.items} theme={theme} />
+                </div>
+            ))}
             {theme?.fareDisclaimer && <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">{theme.fareDisclaimer}</p>}
         </>
+    );
+}
+
+function DealCards({ deals, theme }: { deals: DealCard[]; theme: SiteTheme | null }) {
+    return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {deals.map((d) => {
+                const body = (
+                    <>
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">{d.section.replace("-", " ")}</p>
+                        <p className="text-[15px] font-semibold text-gray-900 dark:text-gray-100">{d.title}</p>
+                        {d.route && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{d.route.from.code} → {d.route.to.code}</p>}
+                        {!d.route && d.fromCity?.name && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">From {d.fromCity.name}</p>}
+                        {!d.route && d.airline?.name && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{d.airline.name}</p>}
+                        {d.fare !== null && (
+                            <p className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800 text-xs text-gray-500 dark:text-gray-400">
+                                {theme?.fareLabel || "Starting from"}
+                                <span className="block text-lg font-bold text-[#FF7626]">{formatFare(d.fare, theme)}</span>
+                            </p>
+                        )}
+                    </>
+                );
+                const cls = "block bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 hover:shadow-md hover:border-gray-300 dark:hover:border-gray-600 transition-shadow";
+                // A deal on a route runs that search; any other deal uses its own link or the airline page.
+                if (d.route && !d.link?.startsWith("http")) {
+                    return (
+                        <SearchCard key={d.id} from={d.route.from.code} to={d.route.to.code} fromCity={d.route.from.name} toCity={d.route.to.name} className={cls}>{body}</SearchCard>
+                    );
+                }
+                const href = safeHref(d.link);
+                if (href === "#") return <div key={d.id} className={cls}>{body}</div>;
+                return isExternal(href)
+                    ? <a key={d.id} href={href} target="_blank" rel="noopener noreferrer" className={cls}>{body}</a>
+                    : <a key={d.id} href={href} className={cls}>{body}</a>;
+            })}
+        </div>
     );
 }
 

@@ -3,8 +3,10 @@ import type { Airline } from "@/app/lib/cms/types";
 type Props = { airlines: Airline[]; heading?: string; text?: string };
 
 /** Airline marquee from CMS airlines. Falls back to the public logo CDN when no logo was uploaded. */
-export default function AirlinePartners({ airlines, heading, text }: Props) {
-    if (airlines.length === 0) return null;
+export default function AirlinePartners({ airlines: source, heading, text }: Props) {
+    if (source.length === 0) return null;
+    // Few airlines would leave the strip half empty: repeat them until the list is wide enough.
+    const airlines = Array.from({ length: Math.max(1, Math.ceil(12 / source.length)) }, () => source).flat();
     return (
         <section className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 py-16 overflow-hidden">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-10">
@@ -35,8 +37,8 @@ export default function AirlinePartners({ airlines, heading, text }: Props) {
 function AirlineList({ airlines, hidden }: { airlines: Airline[]; hidden?: boolean }) {
     return (
         <ul className="flex items-start shrink-0" aria-hidden={hidden}>
-            {airlines.map((a) => (
-                <li key={`${a.id}`} className="shrink-0">
+            {airlines.map((a, i) => (
+                <li key={`${a.id}-${i}`} className="shrink-0">
                     <div className="flex flex-col items-center gap-3 px-6 sm:px-8">
                         <span className="grid place-items-center h-16 w-28 rounded-xl bg-white ring-1 ring-gray-200 dark:ring-gray-700">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
