@@ -22,6 +22,7 @@ export type RouteCard = {
     slug: string;
     type: "domestic" | "international";
     path: string;
+    image?: CmsImage;
     from: { name?: string; code?: string };
     to: { name?: string; code?: string };
     fare: number | null;
