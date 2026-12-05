@@ -22,19 +22,19 @@ export default function BannerSlider({ banners }: { banners: Banner[] }) {
 
     return (
         <section
-            className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-6"
+            className="w-full"
             aria-roledescription="carousel"
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
         >
-            <div className="relative overflow-hidden rounded-3xl bg-gray-100 dark:bg-gray-800">
+            <div className="relative overflow-hidden bg-gray-100 dark:bg-gray-800">
                 <div className="flex transition-transform duration-500 ease-out" style={{ transform: `translateX(-${index * 100}%)` }}>
                     {banners.map((b, i) => {
                         const href = b.buttonLink ? safeHref(b.buttonLink) : "";
                         const desktop = b.desktopImage?.url;
                         const mobile = b.mobileImage?.url || desktop;
                         const content = (
-                            <div className="relative w-full aspect-[16/9] sm:aspect-[3/1]">
+                            <div className="relative w-full aspect-[16/9] sm:aspect-[3/1] sm:max-h-[580px]">
                                 {desktop && (
                                     <picture>
                                         {mobile && <source media="(max-width: 639px)" srcSet={mobile} />}
@@ -42,12 +42,15 @@ export default function BannerSlider({ banners }: { banners: Banner[] }) {
                                     </picture>
                                 )}
                                 {(b.text || b.buttonLabel) && (
-                                    <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/20 to-transparent flex flex-col justify-center gap-3 px-6 sm:px-12">
-                                        <p className="text-white text-xl sm:text-3xl font-bold max-w-lg">{b.title}</p>
-                                        {b.text && <p className="text-white/90 text-sm sm:text-base max-w-md">{b.text}</p>}
-                                        {b.buttonLabel && href && (
-                                            <span className="self-start rounded-full bg-[#FF7626] text-white text-sm font-semibold px-5 py-2">{b.buttonLabel}</span>
-                                        )}
+                                    <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/20 to-transparent flex items-center">
+                                        {/* Keeps the text lined up with the rest of the page content */}
+                                        <div className="w-full max-w-7xl mx-auto flex flex-col gap-3 px-6 sm:px-12">
+                                            <p className="text-white text-xl sm:text-3xl font-bold max-w-lg">{b.title}</p>
+                                            {b.text && <p className="text-white/90 text-sm sm:text-base max-w-md">{b.text}</p>}
+                                            {b.buttonLabel && href && (
+                                                <span className="self-start rounded-full bg-[#FF7626] text-white text-sm font-semibold px-5 py-2">{b.buttonLabel}</span>
+                                            )}
+                                        </div>
                                     </div>
                                 )}
                             </div>

@@ -8,6 +8,8 @@ const OPTIONS: sanitizeHtml.IOptions = {
     allowedAttributes: {
         ...sanitizeHtml.defaults.allowedAttributes,
         "*": ["class", "style"],
+        h2: ["id", "class", "style"],
+        h3: ["id", "class", "style"],
         a: ["href", "name", "target", "rel"],
         img: ["src", "srcset", "alt", "title", "width", "height", "loading"],
         iframe: ["src", "width", "height", "allowfullscreen", "title", "frameborder"],

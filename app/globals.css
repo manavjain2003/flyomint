@@ -191,7 +191,8 @@ html::-webkit-scrollbar {
   color: var(--rt-strong); line-height: 1.3; font-weight: 700; margin-top: 2rem; scroll-margin-top: 6rem;
 }
 .cms-richtext h1 { font-size: 1.75rem; }
-.cms-richtext h2 { font-size: 1.4rem; padding-bottom: .5rem; border-bottom: 1px solid var(--rt-border); }
+.cms-richtext h2 { position: relative; font-size: 1.4rem; padding-left: .9rem; }
+.cms-richtext h2::before { content: ""; position: absolute; left: 0; top: .2em; bottom: .2em; width: 4px; border-radius: 4px; background: #FF7626; }
 .cms-richtext h3 { font-size: 1.15rem; }
 .cms-richtext h4, .cms-richtext h5, .cms-richtext h6 { font-size: 1rem; }
 .cms-richtext > :is(h1, h2, h3, h4, h5, h6):first-child { margin-top: 0; }
@@ -200,12 +201,15 @@ html::-webkit-scrollbar {
 .cms-richtext a { color: var(--rt-link); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
 .cms-richtext a:hover { text-decoration-thickness: 2px; }
 
-.cms-richtext ul { list-style: disc; padding-left: 1.5rem; }
-.cms-richtext ol { list-style: decimal; padding-left: 1.5rem; }
-.cms-richtext ul ul { list-style: circle; }
+.cms-richtext ul, .cms-richtext ol { list-style: none; padding-left: 0; }
+.cms-richtext ul > li { position: relative; padding-left: 1.5rem; }
+.cms-richtext ul > li::before { content: ""; position: absolute; left: .15rem; top: .72em; width: .5rem; height: .5rem; border-radius: 9999px; background: #FF7626; }
+.cms-richtext ul ul > li::before { background: transparent; border: 2px solid #FF7626; }
+.cms-richtext ol { counter-reset: rt-step; }
+.cms-richtext ol > li { position: relative; padding-left: 2.5rem; counter-increment: rt-step; }
+.cms-richtext ol > li::before { content: counter(rt-step); position: absolute; left: 0; top: .2em; display: grid; place-items: center; width: 1.65rem; height: 1.65rem; border-radius: 9999px; background: color-mix(in srgb, var(--rt-accent) 14%, transparent); color: var(--rt-link); font-size: .8rem; font-weight: 700; line-height: 1; }
 .cms-richtext li > :is(ul, ol) { margin-top: .35rem; }
 .cms-richtext li + li { margin-top: .4rem; }
-.cms-richtext li::marker { color: var(--rt-muted); }
 
 .cms-richtext img { display: block; max-width: 100%; height: auto; margin-inline: auto; border-radius: .75rem; }
 .cms-richtext figure { margin-inline: 0; }
@@ -230,6 +234,34 @@ html::-webkit-scrollbar {
 .cms-richtext tbody tr:last-child td { border-bottom: 0; }
 .cms-richtext tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--rt-surface) 55%, transparent); }
 .cms-richtext th + th, .cms-richtext td + td { border-left: 1px solid var(--rt-border); }
+
+.cms-richtext > p:first-child { font-size: 1.0625em; color: var(--rt-strong); }
+
+/* Full-width pages: keep paragraph lines readable while tables, images and tiles can still span. */
+.cms-richtext:not(.cms-features) > :is(p, ul, ol, blockquote, h2, h3, h4) { max-width: 72rem; }
+
+/* Opt-in (className="cms-features"): a bullet list becomes a grid of tiles. */
+.cms-richtext.cms-features > ul { display: grid; grid-template-columns: repeat(1, minmax(18rem, 1fr)); gap: 1.25rem; margin-block: 1.75rem; }
+.cms-richtext.cms-features > p:first-child { max-width: 100%; font-size: 1.2em; line-height: 1.7; }
+.cms-richtext.cms-features > ul > li {
+  margin: 0; padding: 1.25rem 1.25rem 1.25rem 1.5rem; background: var(--rt-surface);
+  border: 1px solid var(--rt-border); border-left: 4px solid #FF7626; border-radius: 1rem;
+}
+.cms-richtext.cms-features > ul > li::before { display: none; }
+.cms-richtext.cms-features > ul > li :is(strong:first-child, p:first-child > strong:first-child) { display: block; margin-bottom: .25rem; font-size: 1.05em; }
+
+/* Quiet dot-grid patterns: page background and the dark title band. */
+.page-dots {
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.dark .page-dots { background-image: radial-gradient(#1f2937 1px, transparent 1px); }
+.hero-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, .22) 1px, transparent 1px);
+  background-size: 20px 20px;
+  -webkit-mask-image: linear-gradient(to right, #000, transparent 65%);
+  mask-image: linear-gradient(to right, #000, transparent 65%);
+}
 
 /* Offer strip: a slow light sweep across the gradient. Disabled for people who prefer reduced motion. */
 .strip-shimmer::after {

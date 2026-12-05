@@ -289,7 +289,7 @@ export default function Navbar({ logoUrl, logoAlt, phone, email, sticky = true, 
                                 </a>
                             )}
                             {!isPaymentStep && email && (
-                                <a href={`mailto:${email}`} className="hidden 2xl:inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-[#FF7626] whitespace-nowrap">
+                                <a href={`mailto:${email}`} className="hidden xl:inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-[#FF7626] whitespace-nowrap">
                                     <HiOutlineMail className="w-4 h-4 shrink-0" aria-hidden="true" />
                                     {email}
                                 </a>
