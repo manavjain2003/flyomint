@@ -85,7 +85,7 @@ export type SiteBundle = {
         enabled: boolean; number: string; defaultMessage: string; showCallButton: boolean; callNumber: string;
         liveChatCode: string; visibility: "all" | "selected"; selectedPaths: string;
     };
-    mobileApp: { heading: string; text: string; androidUrl: string; iosUrl: string; qrImage: CmsImage };
+    mobileApp: { heading: string; text: string; androidUrl: string; iosUrl: string; qrImage: CmsImage; showInFooter: boolean };
     cookieConsent: { cookieConsentEnabled: boolean; cookieMessage: string; cookieButtonText: string; cookiePolicyLink: string };
     settings: {
         phone: string; email: string; address: string; social: Record<string, string>;
@@ -94,7 +94,7 @@ export type SiteBundle = {
     searchBox: SearchBoxConfig;
     footer: {
         quickLinks: FooterLink[]; phone: string; email: string; address: string; social: Record<string, string>;
-        showPaymentLogos: boolean; showAppButtons: boolean; showCertificates: boolean; seoText: string; copyright: string;
+        showPaymentLogos: boolean; showCertificates: boolean; seoText: string; copyright: string;
         popularDomesticRoutes: FooterLink[]; popularInternationalRoutes: FooterLink[];
         popularAirlines: FooterLink[]; popularDestinations: FooterLink[];
         paymentPartners: TrustItem[]; certificates: TrustItem[];

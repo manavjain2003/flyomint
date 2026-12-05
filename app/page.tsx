@@ -51,7 +51,7 @@ export default async function HomePage() {
             case "testimonials": return <TestimonialsSection items={(data as Testimonial[]) ?? []} {...common} />;
             case "faqs": return <FaqSection faqs={(data as FaqDoc[]) ?? []} {...common} />;
             case "newsletter": return <NewsletterBox {...common} />;
-            case "mobileApp": return <MobileAppSection app={(data as MobileAppDoc) ?? site?.mobileApp ?? null} {...common} />;
+            case "mobileApp": return <MobileAppSection app={(data as MobileAppDoc) ?? site?.mobileApp ?? null} />;
             default: return null;
         }
     };

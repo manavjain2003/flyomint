@@ -230,3 +230,21 @@ html::-webkit-scrollbar {
 .cms-richtext tbody tr:last-child td { border-bottom: 0; }
 .cms-richtext tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--rt-surface) 55%, transparent); }
 .cms-richtext th + th, .cms-richtext td + td { border-left: 1px solid var(--rt-border); }
+
+/* Offer strip: a slow light sweep across the gradient. Disabled for people who prefer reduced motion. */
+.strip-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.18) 50%, transparent 70%);
+    transform: translateX(-100%);
+    animation: strip-shimmer 6s ease-in-out infinite;
+    pointer-events: none;
+}
+@keyframes strip-shimmer {
+    0%, 55% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .strip-shimmer::after { animation: none; display: none; }
+}

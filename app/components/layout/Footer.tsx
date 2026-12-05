@@ -109,15 +109,15 @@ export default function Footer({ site }: { site: SiteBundle | null }) {
 
                 {f?.seoText && <RichText html={f.seoText} className="mt-10 pt-8 border-t border-gray-100 dark:border-gray-800 text-xs" />}
 
-                {((f?.paymentPartners?.length ?? 0) > 0 || (f?.certificates?.length ?? 0) > 0 || (f?.showAppButtons && (app?.androidUrl || app?.iosUrl))) && (
+                {((f?.paymentPartners?.length ?? 0) > 0 || (f?.certificates?.length ?? 0) > 0 || (app?.showInFooter && (app?.androidUrl || app?.iosUrl))) && (
                     <div className="mt-8 pt-6 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center gap-x-8 gap-y-4">
                         {[...(f?.paymentPartners ?? []), ...(f?.certificates ?? [])].map((p) => (
                             <CmsImage key={p.id} image={p.image} fallbackAlt={p.title} className="h-7 w-auto object-contain" />
                         ))}
-                        {f?.showAppButtons && app?.androidUrl && (
+                        {app?.showInFooter && app?.androidUrl && (
                             <a href={safeHref(app.androidUrl)} target="_blank" rel="noopener noreferrer" className="text-[12px] font-semibold rounded-full border border-gray-200 dark:border-gray-700 px-4 py-1.5 text-gray-700 dark:text-gray-300">Google Play</a>
                         )}
-                        {f?.showAppButtons && app?.iosUrl && (
+                        {app?.showInFooter && app?.iosUrl && (
                             <a href={safeHref(app.iosUrl)} target="_blank" rel="noopener noreferrer" className="text-[12px] font-semibold rounded-full border border-gray-200 dark:border-gray-700 px-4 py-1.5 text-gray-700 dark:text-gray-300">App Store</a>
                         )}
                     </div>
