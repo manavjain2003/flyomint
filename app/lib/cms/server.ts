@@ -1,8 +1,9 @@
 
 import { unstable_rethrow } from "next/navigation";
 import type {
-    Banner, ContactPageDoc, HelpCenter, HomePage, ListResult, SiteBundle,
+    Banner, ContactPageDoc, HelpCenter, HomePage, ListResult, Offer, SiteBundle,
 } from "./types";
+import { CMS_PAGE_PATHS, CMS_PAGE_TITLES, INFO_PAGE_KEYS, SPECIAL_FARE_KEYS } from "./pages";
 
 export const CMS_API_URL = (process.env.CMS_API_URL || process.env.NEXT_PUBLIC_CMS_API_URL || "").replace(/\/$/, "");
 
@@ -79,3 +80,30 @@ export async function getDetail<T>(resource: string, slug: string, preview?: str
 }
 
 export const firstParam = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+
+export type SidebarLink = { label: string; href: string };
+export type InfoSidebarData = { specialFares: SidebarLink[]; infoPages: SidebarLink[]; airlines: SidebarLink[]; offers: SidebarLink[]; offerCards: Offer[] };
+
+/** Data for the right-hand column of information pages. Anything that fails to load is simply left out. */
+export async function getInfoSidebar(currentKey?: string, currentOfferSlug?: string): Promise<InfoSidebarData> {
+    const [pages, airlines, offers] = await Promise.all([
+        cmsOptional<{ items: { key: string; title?: string; path?: string }[] }>("/pages"),
+        cmsOptional<ListResult<{ name: string; slug: string }>>(`/airlines${qs({ type: "domestic", limit: 12 })}`),
+        cmsOptional<ListResult<Offer>>(`/offers${qs({ limit: 8 })}`),
+    ]);
+    // When the page list cannot be read, show every page rather than none.
+    const live = pages ? new Map(pages.items.map((p) => [p.key, p])) : null;
+    const toLinks = (keys: string[]): SidebarLink[] =>
+        keys
+            .filter((k) => k !== currentKey && (!live || live.has(k)))
+            .map((k) => ({ label: CMS_PAGE_TITLES[k], href: CMS_PAGE_PATHS[k] }));
+    const offerCards = (offers?.items ?? []).filter((o) => o.slug !== currentOfferSlug);
+    return {
+        specialFares: toLinks(SPECIAL_FARE_KEYS),
+        infoPages: toLinks(INFO_PAGE_KEYS),
+        airlines: (airlines?.items ?? []).map((a) => ({ label: `${a.name} flights`, href: `/airlines/${a.slug}` })),
+        offers: offerCards.slice(0, 6).map((o) => ({ label: o.title, href: `/offers/${o.slug}` })),
+        offerCards,
+    };
+}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { MdChevronLeft, MdChevronRight } from "react-icons/md";
 import Link from "next/link";
 import { track } from "@/app/lib/cms/browser";
 import { isExternal, safeHref } from "@/app/lib/cms/format";
@@ -11,6 +12,8 @@ export default function BannerSlider({ banners }: { banners: Banner[] }) {
     const [index, setIndex] = useState(0);
     const [paused, setPaused] = useState(false);
     const count = banners.length;
+    const touchX = useRef<number | null>(null);
+    const go = (next: number) => setIndex(((next % count) + count) % count);
 
     useEffect(() => {
         if (count < 2 || paused) return;
@@ -26,9 +29,19 @@ export default function BannerSlider({ banners }: { banners: Banner[] }) {
             aria-roledescription="carousel"
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={() => setPaused(false)}
+            onKeyDown={(e) => { if (e.key === "ArrowLeft") go(index - 1); if (e.key === "ArrowRight") go(index + 1); }}
+            onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
+            onTouchEnd={(e) => {
+                if (touchX.current === null) return;
+                const dx = e.changedTouches[0].clientX - touchX.current;
+                touchX.current = null;
+                if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+            }}
         >
             <div className="relative overflow-hidden bg-gray-100 dark:bg-gray-800">
-                <div className="flex transition-transform duration-500 ease-out" style={{ transform: `translateX(-${index * 100}%)` }}>
+                <div className="flex transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ transform: `translateX(-${index * 100}%)` }}>
                     {banners.map((b, i) => {
                         const href = b.buttonLink ? safeHref(b.buttonLink) : "";
                         const desktop = b.desktopImage?.url;
@@ -38,7 +51,7 @@ export default function BannerSlider({ banners }: { banners: Banner[] }) {
                                 {desktop && (
                                     <picture>
                                         {mobile && <source media="(max-width: 639px)" srcSet={mobile} />}
-                                        <img src={desktop} alt={b.desktopImage?.alt || b.title} className="absolute inset-0 w-full h-full object-cover" loading={i === 0 ? "eager" : "lazy"} />
+                                        <img src={desktop} alt={b.desktopImage?.alt || b.title} className="absolute inset-0 w-full h-full object-cover" loading="eager" decoding="async" fetchPriority={i === 0 ? "high" : "auto"} />
                                     </picture>
                                 )}
                                 {(b.text || b.buttonLabel) && (
@@ -73,13 +86,24 @@ export default function BannerSlider({ banners }: { banners: Banner[] }) {
                 </div>
 
                 {count > 1 && (
+                    <>
+                        <button type="button" aria-label="Previous slide" onClick={() => go(index - 1)} className="hidden sm:grid absolute left-3 top-1/2 -translate-y-1/2 h-10 w-10 place-items-center rounded-full bg-white/80 text-gray-900 shadow hover:bg-white">
+                            <MdChevronLeft className="h-6 w-6" />
+                        </button>
+                        <button type="button" aria-label="Next slide" onClick={() => go(index + 1)} className="hidden sm:grid absolute right-3 top-1/2 -translate-y-1/2 h-10 w-10 place-items-center rounded-full bg-white/80 text-gray-900 shadow hover:bg-white">
+                            <MdChevronRight className="h-6 w-6" />
+                        </button>
+                    </>
+                )}
+
+                {count > 1 && (
                     <div className="absolute bottom-3 inset-x-0 flex justify-center gap-2">
                         {banners.map((b, i) => (
                             <button
                                 key={b.id}
                                 type="button"
                                 aria-label={`Go to slide ${i + 1}`}
-                                onClick={() => setIndex(i)}
+                                onClick={() => go(i)}
                                 className={`h-2 rounded-full transition-all ${i === index ? "w-6 bg-white" : "w-2 bg-white/60"}`}
                             />
                         ))}

@@ -96,7 +96,7 @@ export type SiteBundle = {
     };
     searchBox: SearchBoxConfig;
     footer: {
-        quickLinks: FooterLink[]; phone: string; email: string; address: string; social: Record<string, string>;
+        quickLinks: FooterLink[]; specialFareLinks?: FooterLink[]; phone: string; email: string; address: string; social: Record<string, string>;
         showPaymentLogos: boolean; showCertificates: boolean; seoText: string; copyright: string;
         popularDomesticRoutes: FooterLink[]; popularInternationalRoutes: FooterLink[];
         popularAirlines: FooterLink[]; popularDestinations: FooterLink[];

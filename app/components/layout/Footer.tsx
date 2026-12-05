@@ -5,7 +5,7 @@ import RichText from "@/app/components/cms/RichText";
 import CmsImage from "@/app/components/cms/CmsImage";
 import FooterLinkTabs, { type FooterTab } from "@/app/components/layout/FooterLinkTabs";
 import { isExternal, safeHref } from "@/app/lib/cms/format";
-import type { FooterLink, MenuItem, SiteBundle } from "@/app/lib/cms/types";
+import type { FooterLink, SiteBundle } from "@/app/lib/cms/types";
 
 /** App pages that are not CMS content. */
 const PRODUCT_LINKS: FooterLink[] = [
@@ -50,9 +50,6 @@ function Group({ heading, links }: { heading: string; links: FooterLink[] }) {
     );
 }
 
-const menuToLinks = (items: MenuItem[]): FooterLink[] =>
-    items.filter((i) => i.isActive !== false).map(({ label, url }) => ({ label, url }));
-
 export default function Footer({ site }: { site: SiteBundle | null }) {
     const f = site?.footer;
     const logo = site?.theme?.logo?.url || site?.header?.logo?.url;
@@ -60,8 +57,9 @@ export default function Footer({ site }: { site: SiteBundle | null }) {
     const phone = f?.phone || site?.settings?.phone;
     const email = f?.email || site?.settings?.email;
     const address = f?.address || site?.settings?.address;
-    const menuLinks = menuToLinks(site?.menus?.footer ?? []);
-    const quick = menuLinks.length > 0 ? menuLinks : f?.quickLinks ?? [];
+    // One list, edited in the CMS under Menus and footer > Footer.
+    const quick = f?.quickLinks ?? [];
+    const specialFares = f?.specialFareLinks ?? [];
     const year = new Date().getFullYear();
     const siteName = site?.theme?.siteName || "Flyomint";
     const app = site?.mobileApp;
@@ -78,7 +76,7 @@ export default function Footer({ site }: { site: SiteBundle | null }) {
     return (
         <footer className="border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
-                <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[1.3fr_repeat(3,1fr)]">
+                <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-[1.3fr_repeat(4,1fr)]">
                     <div className="space-y-3 sm:col-span-2 lg:col-span-4 xl:col-span-1">
                         {logo ? (
                             // eslint-disable-next-line @next/next/no-img-element
@@ -114,6 +112,7 @@ export default function Footer({ site }: { site: SiteBundle | null }) {
 
                     <Group heading="Product" links={PRODUCT_LINKS} />
                     <Group heading="Company" links={quick} />
+                    <Group heading="Special fares" links={specialFares} />
                     <Group heading="Support" links={SUPPORT_LINKS} />
                 </div>
 

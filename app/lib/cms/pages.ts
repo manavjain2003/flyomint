@@ -13,3 +13,19 @@ export const CMS_PAGE_PATHS: Record<string, string> = {
 
 export const pageKeyForSlug = (slug: string): string | undefined =>
     Object.entries(CMS_PAGE_PATHS).find(([, path]) => path === `/${slug}`)?.[0];
+
+/** Names used in sidebars and footer groups. */
+export const CMS_PAGE_TITLES: Record<string, string> = {
+    about: "About us",
+    privacy: "Privacy policy",
+    terms: "Terms and conditions",
+    disclaimer: "Disclaimer",
+    "payment-refund": "Payment and refund policy",
+    "student-fare": "Student fares",
+    "senior-citizen-fare": "Senior citizen fares",
+    "armed-forces-fare": "Armed forces fares",
+    "doctors-nurses-fare": "Doctors and nurses fares",
+};
+
+export const SPECIAL_FARE_KEYS = ["student-fare", "senior-citizen-fare", "armed-forces-fare", "doctors-nurses-fare"];
+export const INFO_PAGE_KEYS = ["about", "privacy", "terms", "disclaimer", "payment-refund"];
