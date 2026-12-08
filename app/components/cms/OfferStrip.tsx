@@ -132,21 +132,17 @@ export default function OfferStrip({ text, link, variant = "offer" }: { text: st
             <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: CLOUDS }} />
 
             <div className="relative grid min-h-[40px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center py-1 pl-4 pr-11 lg:gap-x-6">
-                {/* Empty column that keeps the offer centered */}
                 <span aria-hidden />
 
                 <div className="flex items-center justify-center gap-3 md:gap-7">
-                    {/* Badge */}
                     <span className={`hidden md:inline-flex shrink-0 items-center gap-2 rounded-full border py-0.5 pl-2.5 pr-3 text-xs font-bold uppercase tracking-wide ${look.pill}`}>
                         <Icon className="h-4 w-4" aria-hidden />
                         {look.label}
                     </span>
                     <Icon className="h-4 w-4 shrink-0 md:hidden" aria-hidden />
 
-                    {/* Divider */}
                     <span aria-hidden className="hidden md:block h-5 w-px shrink-0 bg-white/70" />
 
-                    {/* Text and arrow */}
                     <div className="flex items-center gap-3 md:gap-4">
                         <p className="text-[13px] sm:text-sm md:text-base font-medium leading-snug">
                             {highlightDiscount(text, look.highlight)}

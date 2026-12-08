@@ -1321,13 +1321,6 @@ function handleContinueToPayment() {
                     {pricingError && (
                         <div className="bg-red-50 dark:bg-red-950 border border-red-100 dark:border-red-900 rounded-2xl p-4 flex items-center justify-between gap-3 mb-5">
                             <p className="text-[14px] text-red-600 dark:text-red-400 leading-[1.4]">{pricingError}</p>
-                            {/* <button
-                                type="button"
-                                onClick={() => fetchPricing()}
-                                className="inline-flex items-center gap-1.5 text-sm font-semibold text-red-600 dark:text-red-400 shrink-0"
-                            >
-                                <HiOutlineArrowPath className="w-4 h-4" /> Retry
-                            </button> */}
                         </div>
                     )}
 

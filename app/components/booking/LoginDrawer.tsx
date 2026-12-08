@@ -357,12 +357,6 @@ export default function LoginDrawer({ open, onClose, onLoginSuccess }: LoginDraw
                         </button>
                     </div>
 
-                    {/* <p className="mt-8 text-center text-sm text-gray-600 dark:text-gray-300">
-                        Don&apos;t have an account?{" "}
-                        <Link href="/signup" className="text-[#FF7626] font-semibold hover:underline">
-                            Sign Up
-                        </Link>
-                    </p> */}
                 </div>
             </div>
         </>

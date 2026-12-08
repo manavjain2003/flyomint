@@ -43,10 +43,6 @@ const SPECIAL_FARE_INFO: Record<Exclude<SpecialFare, "regular">, string> = {
     senior: "Applicable only for passengers aged 60 years and above",
     armed: "Valid defence ID card required at airport check-in",
 };
-// const HERO_IMAGE_URL =
-//     "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?q=80&w=2400";
-// const HERO_IMAGE_URL_DARK =
-//     "https://images.stockcake.com/public/a/1/d/a1d4a18c-69bc-4e2e-a5e1-e689a2f67423_large/nighttime-aerial-view-stockcake.jpg";
     
 const HERO_IMAGE_URL = "/assets/navratri.png";
 const HERO_IMAGE_URL_DARK = "/assets/navratri.png";
