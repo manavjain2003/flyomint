@@ -57,9 +57,6 @@ export type FareRuleEntry = {
 export const FARE_RULE_DISCLAIMER =
     "*Important: The Airline fee is indicative. We do not guarantee the accuracy of this information. All refunds are subject to Airline approval.";
 
-/* ------------------------------------------------------------------ */
-/* Helpers                                                             */
-/* ------------------------------------------------------------------ */
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -164,9 +161,6 @@ export function chainRoutes(routes: string[]) {
  * Combined (RS) fares are a single fare for the whole trip, so the response entries are merged into one
  * entry labelled with the full route (DEL-DXB-DEL). `routes` are the journey routes in order
  * (e.g. ["DEL-DXB", "DXB-DEL"]); when omitted the entries' own labels are used.
- *
- * NOTE: no longer used by the pages. The response's own entries are shown as-is
- * (DEL-DXB / DXB-DEL -> tabs, DEL-DXB-DEL -> one table).
  */
 export function mergeCombinedEntries(entries: FareRuleEntry[], routes?: string[]): FareRuleEntry[] {
     if (entries.length === 0) return entries;
@@ -224,7 +218,6 @@ export function RefundTimeline({
 
             <div className="overflow-x-auto no-scrollbar">
                 <div className="px-6" style={{ minWidth: `${Math.max(n * 140, 300)}px` }}>
-                    {/* refund value above each window */}
                     <div className="flex">
                         {windows.map((w, i) => (
                             <div key={i} className="flex-1 text-center px-1">
@@ -241,7 +234,6 @@ export function RefundTimeline({
                         ))}
                     </div>
 
-                    {/* line + nodes */}
                     <div className="relative h-5 mt-2">
                         <div className="absolute top-1/2 left-0 right-0 h-[2px] -translate-y-1/2 bg-gradient-to-r from-amber-300 to-red-500 rounded-full" />
                         {boundaries.map((b, i) => {
@@ -263,7 +255,6 @@ export function RefundTimeline({
                         })}
                     </div>
 
-                    {/* labels below each node */}
                     <div className="relative h-11 mt-1">
                         {boundaries.map((b, i) => {
                             const isFirst = i === 0;
@@ -436,7 +427,6 @@ export function FareRuleTable({ entry, showTerms = true }: { entry: FareRuleEntr
                 </div>
             </div>
 
-            {/* Fixed disclaimer (important note) */}
             <p className="text-[12px] font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2.5 leading-[1.5]">
                 {FARE_RULE_DISCLAIMER}
             </p>
